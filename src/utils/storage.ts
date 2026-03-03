@@ -67,6 +67,35 @@ class Storage {
   }
 
   /**
+   * 设置baby_id
+   */
+  setBabyId(babyId: number): void {
+    localStorage.setItem('baby_id', babyId.toString());
+  }
+
+  /**
+   * 获取baby_id
+   */
+  getBabyId(): number | null {
+    const babyId = localStorage.getItem('baby_id');
+    return babyId ? parseInt(babyId, 10) : null;
+  }
+
+  /**
+   * 清除baby_id
+   */
+  clearBabyId(): void {
+    localStorage.removeItem('baby_id');
+  }
+
+  /**
+   * 删除baby_id
+   */
+  removeBabyId(): void {
+    localStorage.removeItem('baby_id');
+  }
+
+  /**
    * 设置缓存数据
    */
   setItem(key: string, value: string): void {

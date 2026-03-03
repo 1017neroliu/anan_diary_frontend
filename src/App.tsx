@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Layout, Menu, Dropdown, Space, Tag } from 'antd';
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, NavigateFunction } from 'react-router-dom';
+import { Layout, Menu, Dropdown, Space, Tag, Spin } from 'antd';
 import {
   HomeOutlined,
   UserOutlined,
@@ -16,11 +16,46 @@ import './App.css';
 
 const { Header, Content } = Layout;
 
+// 路由守卫：保护需要登录的路由
+const PrivateRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+
+  // 加载中显示加载动画
+  if (loading) {
+    return (
+      <div style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        height: '100vh',
+      }}>
+        <Spin size="large" />
+      </div>
+    );
+  }
+
+  // 未登录则重定向到登录页
+  if (!user) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return children;
+};
+
 // 布局组件
 const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, loading } = useAuth();
+  const { user, loading, refreshUser } = useAuth();
   const { handleLogout } = useAuthNavigate();
   const [selectedKey, setSelectedKey] = useState('timeline');
+
+  useEffect(() => {
+    // 仅在加载状态变为 false 时刷新用户信息，避免无限循环
+    if (!loading && user) {
+      refreshUser();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
 
   if (loading) {
     return (
@@ -30,7 +65,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         alignItems: 'center',
         height: '100vh',
       }}>
-        <span style={{ color: '#667eea' }}>加载中...</span>
+        <Spin size="large" />
       </div>
     );
   }
@@ -50,9 +85,9 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       label: (
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <div>
-            <div style={{ fontWeight: 500 }}>{user?.email || '用户'}</div>
-            <Tag color={user?.role === 'parent' ? 'blue' : 'purple'}>
-              {user?.role === 'parent' ? '宝宝爸妈' : '祖辈'}
+            <div style={{ fontWeight: 500 }}>{user?.name || user?.email || '用户'}</div>
+            <Tag color="blue">
+              {user?.role || '爸爸'}
             </Tag>
           </div>
         </div>
@@ -112,8 +147,9 @@ const App: React.FC = () => {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/baby-profile" element={<BabyProfilePage />} />
-          <Route path="/timeline" element={<AppLayout><TimelinePage /></AppLayout>} />
+          {/* 需要登录的路由 */}
+          <Route path="/baby-profile" element={<PrivateRoute><BabyProfilePage /></PrivateRoute>} />
+          <Route path="/timeline" element={<PrivateRoute><AppLayout><TimelinePage /></AppLayout></PrivateRoute>} />
           <Route path="/" element={<Navigate to="/timeline" replace />} />
         </Routes>
       </AuthProvider>

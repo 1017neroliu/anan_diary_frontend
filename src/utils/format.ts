@@ -50,10 +50,11 @@ export const getMonthStart = () => {
 
 /**
  * 计算宝宝年龄
+ * 只计算日期差，忽略具体时间（出生当天算第 0 天）
  */
 export const calculateBabyAge = (birthDate: string) => {
-  const birth = dayjs(birthDate);
-  const now = dayjs();
+  const birth = dayjs(birthDate).startOf('day');
+  const now = dayjs().startOf('day');
   const years = now.diff(birth, 'year');
   const months = now.diff(birth, 'month');
   const days = now.diff(birth, 'day');

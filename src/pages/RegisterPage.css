@@ -9,34 +9,120 @@
 
 .register-container {
   background: white;
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-  padding: 48px;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+  padding: 40px;
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* 顶部装饰条 */
+.register-container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #667eea, #764ba2, #667eea);
+  background-size: 200% 100%;
+  animation: gradientShift 3s ease infinite;
+}
+
+@keyframes gradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
 }
 
 .register-header {
   text-align: center;
-  margin-bottom: 32px;
+  margin-bottom: 28px;
 }
 
 .register-header h1 {
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 26px;
+  font-weight: 600;
   color: #333;
   margin: 0 0 8px 0;
 }
 
 .register-header p {
-  font-size: 14px;
+  font-size: 13px;
   color: #999;
   margin: 0;
 }
 
+/* 表单输入框样式优化 */
+.register-container .ant-form-item {
+  margin-bottom: 18px;
+}
+
+.register-container .ant-input,
+.register-container .ant-input-password {
+  height: 44px;
+  border-radius: 8px;
+  border: 1px solid #e0e0e0;
+  transition: all 0.3s;
+}
+
+.register-container .ant-input:hover,
+.register-container .ant-input-password:hover {
+  border-color: #667eea;
+}
+
+.register-container .ant-input:focus,
+.register-container .ant-input-password:focus {
+  border-color: #667eea;
+  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+}
+
+/* Radio 按钮样式优化 */
+.register-container .ant-radio-button-wrapper {
+  height: 40px;
+  line-height: 38px;
+  border-radius: 6px;
+  margin: 2px;
+  transition: all 0.3s;
+}
+
+.register-container .ant-radio-button-wrapper:hover {
+  color: #667eea;
+}
+
+.register-container .ant-radio-button-wrapper-checked {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  border-color: #667eea;
+  color: white;
+}
+
+/* 提交按钮样式优化 */
+.register-container .ant-btn-primary {
+  height: 44px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  border: none;
+  transition: all 0.3s;
+}
+
+.register-container .ant-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+}
+
+.register-container .ant-btn-primary:active {
+  transform: translateY(0);
+}
+
+/* 底部链接区域 */
 .register-footer {
   text-align: center;
-  margin-top: 16px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #f0f0f0;
   font-size: 14px;
   color: #666;
 }
@@ -45,8 +131,27 @@
   color: #667eea;
   font-weight: 500;
   margin-left: 4px;
+  text-decoration: none;
+  transition: color 0.3s;
 }
 
 .register-link:hover {
   color: #764ba2;
+}
+
+/* 标签样式 */
+.register-container .ant-form-item-label > label {
+  font-weight: 500;
+  color: #333;
+}
+
+/* 响应式 */
+@media (max-width: 480px) {
+  .register-container {
+    padding: 30px 24px;
+  }
+
+  .register-header h1 {
+    font-size: 22px;
+  }
 }

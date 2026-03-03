@@ -3,6 +3,7 @@ import { Form, Input, DatePicker, Button, message } from 'antd';
 import { GiftOutlined, UserOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { getApiBaseUrl } from '../utils/config';
 import dayjs from 'dayjs';
 import './BabyProfilePage.css';
 
@@ -10,19 +11,42 @@ const { TextArea } = Input;
 
 interface BabyProfilePageProps {
   onCancel?: () => void;
+  existingBabyId?: number;
 }
 
-const BabyProfilePage: React.FC<BabyProfilePageProps> = ({ onCancel }) => {
+const BabyProfilePage: React.FC<BabyProfilePageProps> = ({ onCancel, existingBabyId }) => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { user } = useAuth();
   const [form] = Form.useForm();
 
+  // 导航到时光轴
+  const navigateToTimeline = () => {
+    console.log('BabyProfilePage - navigateToTimeline called, existingBabyId:', existingBabyId);
+    // 检查是否已有关联的 baby_id
+    const localStorageBabyId = localStorage.getItem('baby_id');
+    const hasExistingBaby = existingBabyId || localStorageBabyId;
+
+    if (hasExistingBaby) {
+      // 已经有关联的宝宝，设置标记让 TimelinePage 知道跳过获取
+      console.log('BabyProfilePage - user has baby_id, skipping');
+      sessionStorage.setItem('babyProfileSkipFetch', 'true');
+      if (onCancel) onCancel();
+      navigate('/timeline', { replace: true });
+    } else {
+      // 没有关联的宝宝，设置标记让 TimelinePage 显示创建弹窗
+      console.log('BabyProfilePage - no baby_id, showing create dialog');
+      sessionStorage.setItem('babyProfileCreated', 'true');
+      if (onCancel) onCancel();
+      navigate('/timeline', { replace: true });
+    }
+  };
+
   const onFinish = async (values: any) => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:8080/api/baby', {
+      const response = await fetch(`${getApiBaseUrl()}/api/baby`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -43,8 +67,7 @@ const BabyProfilePage: React.FC<BabyProfilePageProps> = ({ onCancel }) => {
       if (data.code === 200) {
         message.success('宝宝档案创建成功！');
         form.resetFields();
-        if (onCancel) onCancel();
-        navigate('/timeline');
+        navigateToTimeline();
       } else {
         message.error(data.message);
       }
@@ -83,6 +106,7 @@ const BabyProfilePage: React.FC<BabyProfilePageProps> = ({ onCancel }) => {
               prefix={<UserOutlined />}
               placeholder="例如：小明、宝宝"
               size="large"
+              autoComplete="off"
             />
           </Form.Item>
 
@@ -148,10 +172,7 @@ const BabyProfilePage: React.FC<BabyProfilePageProps> = ({ onCancel }) => {
 
           <Form.Item>
             <Button
-              onClick={() => {
-                onCancel?.();
-                navigate('/timeline');
-              }}
+              onClick={navigateToTimeline}
               block
               size="large"
             >

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Form, Input, Button, message, Radio } from 'antd';
-import { LockOutlined, MailOutlined, UserOutlined } from '@ant-design/icons';
+import { LockOutlined, MailOutlined, UserOutlined, GiftOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
+import { getApiBaseUrl } from '../utils/config';
+import './RegisterPage.css';
 
 // 角色选项
 const ROLE_OPTIONS = [
@@ -22,7 +24,7 @@ const RegisterPage: React.FC = () => {
   const onFinish = async (values: any) => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:8080/api/auth/register', {
+      const response = await fetch(`${getApiBaseUrl()}/api/auth/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -32,14 +34,22 @@ const RegisterPage: React.FC = () => {
           password: values.password,
           role: values.role,
           name: values.name,
+          baby_id: values.baby_id,
         }),
       });
 
       const data = await response.json();
+      console.log('Register response:', data);
 
       if (data.code === 200) {
-        message.success('注册成功！请登录');
-        navigate('/login');
+        message.success(data.message || '注册成功！');
+        console.log('Register - data.data.baby_id:', data.data.baby_id);
+        // 保存 baby_id 到 localStorage
+        if (data.data.baby_id) {
+          localStorage.setItem('baby_id', String(data.data.baby_id));
+          console.log('Register - saved baby_id to localStorage:', localStorage.getItem('baby_id'));
+        }
+        navigate('/timeline', { state: { fromRegister: true } });
       } else {
         message.error(data.message);
       }
@@ -126,6 +136,22 @@ const RegisterPage: React.FC = () => {
             <Input.Password
               prefix={<LockOutlined />}
               placeholder="确认密码"
+            />
+          </Form.Item>
+
+          <Form.Item
+            label="出生证编号"
+            name="baby_id"
+            rules={[
+              { required: true, message: '请输入出生证编号' },
+              { min: 5, message: '出生证编号至少5个字符' },
+              { pattern: /^[A-Za-z0-9]+$/, message: '只能包含字母和数字' },
+            ]}
+          >
+            <Input
+              prefix={<GiftOutlined />}
+              placeholder="例如：E123456789"
+              autoComplete="off"
             />
           </Form.Item>
 
