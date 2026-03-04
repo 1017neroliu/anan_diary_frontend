@@ -633,6 +633,197 @@ Frontend calls backend API to implement PDF export. See the Chinese section abov
 4. Push to the branch (`git push origin feature/AmazingFeature`)
 5. Open a Pull Request
 
+---
+
+## 🚀 部署指南
+
+### 生产构建
+
+```bash
+cd /path/to/ad-frontend
+
+# 安装依赖
+npm install
+
+# 构建生产版本
+npm run build
+
+# 构建产物在 dist/ 目录
+ls -la dist/
+```
+
+### Nginx 部署
+
+#### 1. 安装 Nginx
+
+```bash
+# Ubuntu/Debian
+sudo apt-get install -y nginx
+
+# CentOS/RHEL
+sudo yum install -y nginx
+```
+
+#### 2. 配置 Nginx
+
+```nginx
+# /etc/nginx/sites-available/anan-diary
+server {
+    listen 80;
+    server_name your-domain.com;
+    root /path/to/ad-frontend/dist;
+    index index.html;
+
+    # Gzip 压缩
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css text/xml text/javascript
+               application/x-javascript application/xml+rss
+               application/javascript application/json;
+
+    # SPA 路由支持
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # API 代理
+    location /api {
+        proxy_pass http://localhost:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+    }
+
+    # 上传文件
+    location /uploads {
+        alias /path/to/ad-backend/uploads;
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # 静态资源缓存
+    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+}
+```
+
+#### 3. 启用站点
+
+```bash
+# 创建软链接
+sudo ln -s /etc/nginx/sites-available/anan-diary /etc/nginx/sites-enabled/
+
+# 测试配置
+sudo nginx -t
+
+# 重启 Nginx
+sudo systemctl restart nginx
+```
+
+### SSL 证书配置
+
+```bash
+# 安装 Certbot
+sudo apt-get install -y certbot python3-certbot-nginx
+
+# 获取并安装证书
+sudo certbot --nginx -d your-domain.com
+
+# 自动续期（已自动配置）
+sudo crontab -l | grep certbot
+```
+
+### Docker 部署
+
+```dockerfile
+# Dockerfile
+FROM node:18-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+RUN npm run build
+
+FROM nginx:alpine
+COPY --from=builder /app/dist /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
+```
+
+```bash
+# 构建镜像
+docker build -t anan-diary-frontend .
+
+# 运行容器
+docker run -d \
+  -p 80:80 \
+  -v ./nginx.conf:/etc/nginx/conf.d/default.conf \
+  anan-diary-frontend
+```
+
+### 性能优化
+
+- **Gzip 压缩**: 启用 Gzip 压缩文本文件
+- **浏览器缓存**: 静态资源缓存 1 年
+- **CDN**: 可将静态资源部署到 CDN
+- **HTTP/2**: 启用 HTTP/2 提升性能
+
+### 故障排查
+
+```bash
+# 查看 Nginx 错误日志
+sudo tail -f /var/log/nginx/error.log
+
+# 查看访问日志
+sudo tail -f /var/log/nginx/access.log
+
+# 测试 Nginx 配置
+sudo nginx -t
+
+# 重启 Nginx
+sudo systemctl restart nginx
+```
+
+---
+
+## English
+
+### 🚀 Deployment Guide
+
+#### Production Build
+
+```bash
+npm install
+npm run build
+```
+
+#### Nginx Configuration
+
+See the Chinese section above for detailed Nginx configuration.
+
+#### SSL Certificate
+
+```bash
+sudo apt-get install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d your-domain.com
+```
+
+#### Docker Deployment
+
+```bash
+docker build -t anan-diary-frontend .
+docker run -d -p 80:80 anan-diary-frontend
+```
+
 ### 📄 License
 
 MIT License
