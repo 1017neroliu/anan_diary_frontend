@@ -1,0 +1,20 @@
+.family-management-panel {
+  margin-bottom: 16px;
+}
+
+.family-management-panel .ant-card-body {
+  padding: 16px;
+}
+
+.family-management-panel .ant-tabs-nav {
+  margin-bottom: 16px;
+}
+
+.family-management-panel .ant-tabs-content-holder {
+  padding: 0;
+}
+
+/* 徽章样式覆盖 */
+.family-management-panel .ant-badge-count {
+  background-color: #52c41a;
+}

@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Modal, Form, Input, Tag, Button, Space, message, Select, Upload, Image } from 'antd';
 import dayjs from 'dayjs';
-import { SendOutlined, PlusOutlined } from '@ant-design/icons';
+import type { MediaItem, Baby } from '../types';
 import { getApiBaseUrl } from '../utils/config';
 import './RecordForm.css';
 
@@ -12,16 +12,10 @@ interface RecordFormProps {
   onClose?: () => void;
 }
 
-interface Baby {
+interface Milestone {
   id: number;
   name: string;
-  birth_date: string;
-  baby_id: string;
-}
-
-interface MediaItem {
-  type: 'image' | 'video';
-  url: string;
+  days_offset: number;
 }
 
 // 计算宝宝年龄（天数）
@@ -43,8 +37,8 @@ const RecordForm: React.FC<RecordFormProps> = ({
 }) => {
   const [form] = Form.useForm();
   const [submitting, setSubmitting] = useState(false);
-  const [babyInfo, setBabyInfo] = useState<any>(null);
-  const [milestones, setMilestones] = useState<any[]>([]);
+  const [babyInfo, setBabyInfo] = useState<Baby | null>(null);
+  const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [babies, setBabies] = useState<Baby[]>([]);
   const [selectedBabyId, setSelectedBabyId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
@@ -126,8 +120,8 @@ const RecordForm: React.FC<RecordFormProps> = ({
     }
   };
 
-  // 计算建议的里程碑标签
-  const getSuggestedTags = () => {
+  // 计算建议的里程碑标签 - 使用 useMemo 缓存
+  const suggestedTags = useMemo(() => {
     if (!babyInfo || !babyInfo.birth_date) return [];
     const birthDate = new Date(babyInfo.birth_date);
     const today = new Date();
@@ -135,11 +129,11 @@ const RecordForm: React.FC<RecordFormProps> = ({
 
     // 检查是否匹配里程碑
     const matchedMilestones = milestones.filter(
-      (m: any) => m.days_offset === daysDiff
+      (m) => m.days_offset === daysDiff
     );
 
-    return matchedMilestones.map((m: any) => m.name);
-  };
+    return matchedMilestones.map((m) => m.name);
+  }, [babyInfo?.birth_date, milestones]);
 
   // 上传媒体文件
   const uploadMedia = async (file: File): Promise<MediaItem | null> => {
@@ -315,7 +309,7 @@ const RecordForm: React.FC<RecordFormProps> = ({
           name="content"
           rules={[
             { required: true, message: '请输入成长记录内容' },
-            { max: 1000, message: '最多1000字' },
+            { max: 1000, message: '最多 1000 字' },
           ]}
         >
           <Input.TextArea
@@ -331,10 +325,10 @@ const RecordForm: React.FC<RecordFormProps> = ({
             <Space wrap>
               <span className="tag-label">推荐标签：</span>
               {milestones.length > 0 ? (
-                milestones.map((m: any) => (
+                milestones.map((m) => (
                   <Tag
                     key={m.id}
-                    color={getSuggestedTags().includes(m.name) ? 'blue' : 'default'}
+                    color={suggestedTags.includes(m.name) ? 'blue' : 'default'}
                   >
                     {m.name}
                   </Tag>
@@ -355,7 +349,7 @@ const RecordForm: React.FC<RecordFormProps> = ({
             beforeUpload={handleMediaUpload}
             disabled={uploading}
           >
-            <Button icon={uploading ? <></> : <PlusOutlined />} loading={uploading}>
+            <Button icon={uploading ? <></> : <></>} loading={uploading}>
               {uploading ? '上传中...' : '上传照片/视频'}
             </Button>
           </Upload>
@@ -420,7 +414,6 @@ const RecordForm: React.FC<RecordFormProps> = ({
             htmlType="submit"
             loading={submitting}
             size="large"
-            icon={<SendOutlined />}
             block
           >
             提交记录

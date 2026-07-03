@@ -1,0 +1,111 @@
+.invite-code-panel {
+  margin-bottom: 16px;
+}
+
+.invite-code-panel .ant-card-body {
+  padding: 16px;
+}
+
+.invite-content {
+  min-height: 120px;
+}
+
+/* 活跃邀请码样式 */
+.invite-active {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.invite-code-display {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.code-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f5f5f5;
+  border-radius: 8px;
+  padding: 12px 16px;
+  border: 1px dashed #d9d9d9;
+}
+
+.code-text {
+  font-size: 20px !important;
+  font-family: 'Courier New', monospace;
+  letter-spacing: 2px;
+  color: #1890ff !important;
+  font-weight: 600;
+}
+
+.invite-stats {
+  padding: 12px 0;
+  border-top: 1px solid #f0f0f0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.invite-stats .ant-space-split {
+  color: #d9d9d9;
+}
+
+.invite-actions {
+  display: flex;
+  justify-content: center;
+}
+
+/* 空状态样式 */
+.invite-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 0;
+  text-align: center;
+}
+
+.invite-empty .ant-typography {
+  margin-bottom: 8px;
+}
+
+/* 历史记录样式 */
+.invite-history {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.history-item {
+  transition: all 0.3s;
+}
+
+.history-item:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.history-code {
+  font-family: 'Courier New', monospace;
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+
+.history-info {
+  font-size: 13px;
+}
+
+.history-info .ant-space-split {
+  color: #d9d9d9;
+}

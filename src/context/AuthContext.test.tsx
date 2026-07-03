@@ -12,14 +12,14 @@ import { MemoryRouter } from 'react-router-dom';
 
 // 模拟 fetch API
 const mockFetch = vi.fn();
-global.fetch = mockFetch;
+(window as any).fetch = mockFetch;
 
 // 模拟 storage
 vi.mock('../utils/storage', () => ({
   storage: {
     getToken: vi.fn(() => 'mock-token'),
     getEmail: vi.fn(() => 'test@example.com'),
-    getUserId: vi.fn(() => '1'),
+    getUserId: vi.fn(() => 1),
     setToken: vi.fn(),
     setUserId: vi.fn(),
     setEmail: vi.fn(),
@@ -46,9 +46,9 @@ describe('AuthContext', () => {
   describe('initAuth', () => {
     it('登录后应刷新用户信息', async () => {
       // 设置 storage 模拟已登录状态
-      storage.getToken.mockReturnValue('mock-token');
-      storage.getEmail.mockReturnValue('test@example.com');
-      storage.getUserId.mockReturnValue('1');
+      (storage.getToken as any).mockReturnValue('mock-token');
+      (storage.getEmail as any).mockReturnValue('test@example.com');
+      (storage.getUserId as any).mockReturnValue(1);
 
       // Mock /api/auth/me 成功响应
       mockFetch.mockResolvedValue({
@@ -90,7 +90,7 @@ describe('AuthContext', () => {
 
     it('未登录时不应刷新用户信息', async () => {
       // 清除 storage，模拟未登录状态
-      storage.getToken.mockReturnValue(null);
+      (storage.getToken as any).mockReturnValue(null);
 
       const wrapper = ({ children }: { children: React.ReactNode }) => (
         <MemoryRouter>
@@ -115,9 +115,9 @@ describe('AuthContext', () => {
   describe('refreshUser 循环调用测试', () => {
     it('refreshUser 不应导致无限循环调用', async () => {
       // 设置 storage
-      storage.getToken.mockReturnValue('mock-token');
-      storage.getEmail.mockReturnValue('test@example.com');
-      storage.getUserId.mockReturnValue('1');
+      (storage.getToken as any).mockReturnValue('mock-token');
+      (storage.getEmail as any).mockReturnValue('test@example.com');
+      (storage.getUserId as any).mockReturnValue(1);
 
       // Mock /api/auth/me 成功响应
       mockFetch.mockResolvedValue({
@@ -182,9 +182,9 @@ describe('AuthContext', () => {
   describe('logout 测试', () => {
     it('logout 应清除用户状态并导航到登录页', async () => {
       // 设置 storage
-      storage.getToken.mockReturnValue('mock-token');
-      storage.getEmail.mockReturnValue('test@example.com');
-      storage.getUserId.mockReturnValue('1');
+      (storage.getToken as any).mockReturnValue('mock-token');
+      (storage.getEmail as any).mockReturnValue('test@example.com');
+      (storage.getUserId as any).mockReturnValue(1);
 
       // Mock /api/auth/me 成功响应
       mockFetch.mockResolvedValue({
@@ -215,7 +215,7 @@ describe('AuthContext', () => {
         expect(result.current.user).not.toBeNull();
       });
 
-      // 确保初始只调用了1次（initAuth）
+      // 确保初始只调用了 1 次（initAuth）
       expect(mockFetch).toHaveBeenCalledTimes(1);
 
       // 记录 logout 后的调用次数

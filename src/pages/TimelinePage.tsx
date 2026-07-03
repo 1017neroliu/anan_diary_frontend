@@ -1,27 +1,17 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Timeline, Card, Button, Space, Tag, Empty, message, Modal, Progress, Select, Upload, Tooltip, Image } from 'antd';
-import { PlusOutlined, CaretRightOutlined, DeleteOutlined, GiftOutlined, TrophyOutlined, FireOutlined, DownOutlined, CameraOutlined, PlayCircleOutlined, PauseCircleOutlined, FilePdfOutlined } from '@ant-design/icons';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { Timeline, Card, Button, Space, Tag, Empty, message, Modal, Progress, Select, Upload, Tooltip, Image, Drawer } from 'antd';
+import { PlusOutlined, CaretRightOutlined, DeleteOutlined, GiftOutlined, TrophyOutlined, FireOutlined, DownOutlined, CameraOutlined, PlayCircleOutlined, PauseCircleOutlined, FilePdfOutlined, SettingOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { GrowthRecord, Baby, FamilyMember, MediaItem } from '../types';
+import { ROLE_ICONS as ROLE_ICONS_CONST } from '../types';
 import RecordForm from '../components/RecordForm';
 import BabyProfilePage from './BabyProfilePage';
+import FamilyManagementPanel from '../components/FamilyManagementPanel';
 import { useAuth } from '../context/AuthContext';
 import { getApiBaseUrl } from '../utils/config';
+import { storage } from '../utils/storage';
 import './TimelinePage.css';
 import bgmSrc from '../resource/bgm.mp3';
-
-// 角色名称映射（带图标）
-const ROLE_ICONS: Record<string, string> = {
-  '爸爸': '👨',
-  '妈妈': '👩',
-  '爷爷': '👴',
-  '奶奶': '👵',
-  '姥姥': '👵',
-  '姥爷': '👴',
-  '哥哥': '👦',
-  '姐姐': '👧',
-  '其他': '👤',
-};
 
 const TimelinePage: React.FC = () => {
   const { user } = useAuth();
@@ -30,8 +20,7 @@ const TimelinePage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [babyId, setBabyId] = useState<number | null>(() => {
     // 从 localStorage 读取 baby_id 作为初始值
-    const stored = localStorage.getItem('baby_id');
-    return stored ? parseInt(stored, 10) : null;
+    return storage.getBabyId();
   });
   const [babyInfo, setBabyInfo] = useState<Baby | null>(null);
   const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([]);
@@ -48,6 +37,8 @@ const TimelinePage: React.FC = () => {
   const [exportModalVisible, setExportModalVisible] = useState(false);
   const [exportLoading, setExportLoading] = useState(false);
   const [exportPreview, setExportPreview] = useState<any>(null);
+  const [showManagement, setShowManagement] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   // 统计信息
   const [contributions, setContributions] = useState<Array<{
     user_id: number;
@@ -78,27 +69,48 @@ const TimelinePage: React.FC = () => {
     }
   };
 
+  // 检查是否是管理员（创建者）
+  const checkAdmin = async () => {
+    if (!babyId) return;
+    try {
+      const token = localStorage.getItem('token');
+      const userId = localStorage.getItem('userId');
+      if (!token) return;
+
+      const response = await fetch(`${getApiBaseUrl()}/api/baby/${babyId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      const data = await response.json();
+      if (data.code === 200 && data.data) {
+        const isCreator = data.data.user_id === parseInt(userId || '0');
+        setIsAdmin(isCreator);
+      }
+    } catch (error) {
+      console.error('Failed to check admin:', error);
+    }
+  };
+
   // 获取宝宝信息
   const fetchBabyInfo = async () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
       if (!token) {
-        console.log('No token found');
         messageApi.error('未登录，请重新登录');
         return;
       }
 
       // 如果已有 baby_id，直接从 localStorage 读取
-      const storedBabyId = localStorage.getItem('baby_id');
+      const storedBabyId = storage.getBabyId();
       if (storedBabyId) {
-        const babyIdNum = parseInt(storedBabyId, 10);
-        setBabyId(babyIdNum);
+        setBabyId(storedBabyId);
         setShowBabyProfile(false);
         // 获取宝宝列表
         await fetchBabies();
         // 从宝宝列表中查找当前宝宝的信息
-        const response = await fetch(`${getApiBaseUrl()}/api/baby/${babyIdNum}`, {
+        const response = await fetch(`${getApiBaseUrl()}/api/baby/${storedBabyId}`, {
           headers: {
             'Authorization': `Bearer ${token}`,
           },
@@ -111,17 +123,13 @@ const TimelinePage: React.FC = () => {
         return;
       }
 
-      console.log('Fetching baby info with token:', token.substring(0, 20) + '...');
-
       const response = await fetch(`${getApiBaseUrl()}/api/baby/current`, {
         headers: {
           'Authorization': `Bearer ${token}`,
         },
       });
 
-      console.log('Response status:', response.status);
       const data = await response.json();
-      console.log('Response data:', data);
 
       if (!isMounted.current) return;
 
@@ -165,7 +173,6 @@ const TimelinePage: React.FC = () => {
         }
       );
       const data = await response.json();
-      console.log('Timeline data:', data);
       if (!isMounted.current) return;
       if (data.code === 200) {
         setRecords(data.data);
@@ -202,6 +209,8 @@ const TimelinePage: React.FC = () => {
       if (data.code === 200 && data.data.family_members) {
         setFamilyMembers(data.data.family_members);
       }
+      // 检查是否是管理员
+      checkAdmin();
     } catch (error) {
       console.error('Failed to fetch family members:', error);
     }
@@ -224,12 +233,8 @@ const TimelinePage: React.FC = () => {
         }
       );
       const data = await response.json();
-      console.log('[Contributions] API response:', data);
       if (data.code === 200) {
-        console.log('[Contributions] Setting data:', data.data);
         setContributions(data.data || []);
-      } else {
-        console.log('[Contributions] API error:', data.message);
       }
     } catch (error) {
       console.error('Failed to fetch contributions:', error);
@@ -256,21 +261,15 @@ const TimelinePage: React.FC = () => {
     isMounted.current = true;
 
     // 如果已有 baby_id，直接从 localStorage 读取并设置 showBabyProfile 为 false
-    const storedBabyId = localStorage.getItem('baby_id');
-    console.log('TimelinePage init - storedBabyId:', storedBabyId);
+    const storedBabyId = storage.getBabyId();
 
     if (storedBabyId) {
-      const babyIdNum = parseInt(storedBabyId, 10);
-      console.log('TimelinePage init - setting babyId:', babyIdNum);
-      setBabyId(babyIdNum);
+      setBabyId(storedBabyId);
       setShowBabyProfile(false);
       // 仍然需要获取 babyInfo 以显示宝宝名称和年龄
       fetchBabyInfo();
-      console.log('TimelinePage init - babyId set, showBabyProfile:', false);
       return;
     }
-
-    console.log('TimelinePage init - no storedBabyId, will fetchBabyInfo');
 
     // 如果有标记跳过获取（用户已关联宝宝点击取消），只跳过时光轴和家庭成员
     if (sessionStorage.getItem('babyProfileSkipFetch') === 'true') {
@@ -303,7 +302,7 @@ const TimelinePage: React.FC = () => {
     };
   }, []); // 只在挂载时执行一次
 
-  // 当babyId变化时获取时光轴和家庭成员
+  // 当 babyId 变化时获取时光轴和家庭成员
   useEffect(() => {
     if (babyId) {
       fetchTimeline();
@@ -371,7 +370,7 @@ const TimelinePage: React.FC = () => {
   // 处理宝宝切换
   const handleBabyChange = (id: number) => {
     setBabyId(id);
-    localStorage.setItem('baby_id', id.toString());
+    storage.setBabyId(id);
     // 获取新宝宝的详细信息
     const selectedBaby = babies.find(b => b.id === id);
     if (selectedBaby) {
@@ -504,6 +503,45 @@ const TimelinePage: React.FC = () => {
       setExportLoading(false);
     }
   };
+
+  // 计算宝宝年龄（天数）- 缓存结果
+  const babyAgeInDays = useMemo(() => {
+    if (!babyInfo?.birth_date) return 0;
+    return dayjs().startOf('day').diff(dayjs(babyInfo.birth_date).startOf('day'), 'day');
+  }, [babyInfo?.birth_date]);
+
+  // 计算贡献榜总记录数和百分比 - 缓存结果
+  const contributionsWithPercentage = useMemo(() => {
+    const totalRecords = contributions.reduce((sum, c) => sum + c.record_count, 0);
+    const rankColors = ['#FFD700', '#C0C0C0', '#CD7F32'];
+    return contributions.map((item, index) => {
+      const percentage = totalRecords > 0 ? (item.record_count / totalRecords * 100) : 0;
+      return {
+        ...item,
+        percentage,
+        rankColor: index < 3 ? rankColors[index] : '#1890ff',
+        rank: index,
+      };
+    });
+  }, [contributions]);
+
+  // 按用户分组的记录 - 缓存结果
+  const groupedRecords = useMemo(() => {
+    const recordsByUser: Record<number, GrowthRecord[]> = {};
+    records.forEach((record) => {
+      if (!recordsByUser[record.user_id]) {
+        recordsByUser[record.user_id] = [];
+      }
+      recordsByUser[record.user_id].push(record);
+    });
+
+    // 按每个分组的最新记录时间排序，最新的在最前面
+    return Object.entries(recordsByUser).sort((a, b) => {
+      const latestTimeA = Math.max(...a[1].map(r => new Date(r.created_at).getTime()));
+      const latestTimeB = Math.max(...b[1].map(r => new Date(r.created_at).getTime()));
+      return latestTimeB - latestTimeA;
+    });
+  }, [records]);
 
   if (loading) {
     return (
@@ -641,10 +679,10 @@ const TimelinePage: React.FC = () => {
                   {babyInfo?.birth_date && (
                     <div className="baby-age-info">
                       <span className="age-tag">
-                        {dayjs().startOf('day').diff(dayjs(babyInfo.birth_date).startOf('day'), 'day')}天
+                        {babyAgeInDays}天
                       </span>
                       <span className="birth-date">
-                        {dayjs(babyInfo.birth_date).format('YYYY年MM月DD日')}
+                        {dayjs(babyInfo.birth_date).format('YYYY 年 MM 月 DD 日')}
                       </span>
                     </div>
                   )}
@@ -677,6 +715,16 @@ const TimelinePage: React.FC = () => {
                 >
                   添加宝宝
                 </Button>
+                {babyId && isAdmin && (
+                  <Button
+                    type="primary"
+                    size="large"
+                    icon={<SettingOutlined />}
+                    onClick={() => setShowManagement(true)}
+                  >
+                    家庭管理
+                  </Button>
+                )}
               </Space>
             </div>
           </div>
@@ -689,47 +737,41 @@ const TimelinePage: React.FC = () => {
                 <span className="stats-title">家庭贡献榜</span>
               </div>
               <div className="stats-cards">
-                {contributions.map((item, index) => {
-                  const totalRecords = contributions.reduce((sum, c) => sum + c.record_count, 0);
-                  const percentage = totalRecords > 0 ? (item.record_count / totalRecords * 100) : 0;
-                  const rankColors = ['#FFD700', '#C0C0C0', '#CD7F32']; // 金、银、铜牌颜色
-
-                  return (
-                    <Card
-                      key={item.user_id}
-                      className={`stats-card ${index < 3 ? 'top-rank' : ''}`}
-                      size="small"
-                      hoverable
-                    >
-                      <div className="stats-card-content">
-                        <div className="stats-rank">
-                          {index < 3 ? (
-                            <TrophyOutlined style={{ color: rankColors[index], fontSize: '20px' }} />
-                          ) : (
-                            <span className="rank-number">{index + 1}</span>
-                          )}
-                        </div>
-                        <div className="stats-member">
-                          <div className="stats-role-icon">{ROLE_ICONS[item.role] || '👤'}</div>
-                          <div className="stats-member-info">
-                            <div className="stats-member-name">{item.name}</div>
-                            <div className="stats-member-role">{item.role}</div>
-                          </div>
-                        </div>
-                        <div className="stats-count">
-                          <div className="stats-record-count">{item.record_count}</div>
-                          <div className="stats-record-label">条记录</div>
+                {contributionsWithPercentage.map((item, index) => (
+                  <Card
+                    key={item.user_id}
+                    className={`stats-card ${index < 3 ? 'top-rank' : ''}`}
+                    size="small"
+                    hoverable
+                  >
+                    <div className="stats-card-content">
+                      <div className="stats-rank">
+                        {index < 3 ? (
+                          <TrophyOutlined style={{ color: item.rankColor, fontSize: '20px' }} />
+                        ) : (
+                          <span className="rank-number">{index + 1}</span>
+                        )}
+                      </div>
+                      <div className="stats-member">
+                        <div className="stats-role-icon">{ROLE_ICONS_CONST[item.role] || '👤'}</div>
+                        <div className="stats-member-info">
+                          <div className="stats-member-name">{item.name}</div>
+                          <div className="stats-member-role">{item.role}</div>
                         </div>
                       </div>
-                      <Progress
-                        percent={percentage}
-                        strokeColor={index < 3 ? rankColors[index] : '#1890ff'}
-                        showInfo={false}
-                        size="small"
-                      />
-                    </Card>
-                  );
-                })}
+                      <div className="stats-count">
+                        <div className="stats-record-count">{item.record_count}</div>
+                        <div className="stats-record-label">条记录</div>
+                      </div>
+                    </div>
+                    <Progress
+                      percent={item.percentage}
+                      strokeColor={item.rankColor}
+                      showInfo={false}
+                      size="small"
+                    />
+                  </Card>
+                ))}
               </div>
             </div>
           )}
@@ -752,164 +794,144 @@ const TimelinePage: React.FC = () => {
                   className="custom-timeline"
                 >
                   {/* 按家庭成员分组 */}
-                  {(() => {
-                    // 将记录按用户ID分组
-                    const recordsByUser: Record<number, GrowthRecord[]> = {};
-                    records.forEach((record) => {
-                      if (!recordsByUser[record.user_id]) {
-                        recordsByUser[record.user_id] = [];
+                  {groupedRecords.map(([userId, groupRecords]) => {
+                    const member = familyMembers.find((m) => m.id === parseInt(userId));
+                    const roleName = member?.role || '其他';
+                    const roleIcon = ROLE_ICONS_CONST[roleName] || ROLE_ICONS_CONST['其他'];
+
+                    // 按日期分组
+                    const recordsByDate: Record<string, GrowthRecord[]> = {};
+                    groupRecords.forEach((record) => {
+                      const dateStr = dayjs(record.created_at).format('YYYY-MM-DD');
+                      if (!recordsByDate[dateStr]) {
+                        recordsByDate[dateStr] = [];
                       }
-                      recordsByUser[record.user_id].push(record);
+                      recordsByDate[dateStr].push(record);
                     });
 
-                    // 按每个分组的最新记录时间排序，最新的在最前面
-                    const sortedGroups = Object.entries(recordsByUser).sort((a, b) => {
-                      // 获取每个分组的最新记录时间
-                      const latestTimeA = Math.max(...a[1].map(r => new Date(r.created_at).getTime()));
-                      const latestTimeB = Math.max(...b[1].map(r => new Date(r.created_at).getTime()));
-                      // 最新的在前面
-                      return latestTimeB - latestTimeA;
+                    // 按日期排序（最新的在前面）
+                    const sortedDates = Object.keys(recordsByDate).sort((a, b) => {
+                      return new Date(b).getTime() - new Date(a).getTime();
                     });
 
-                    return sortedGroups.map(([userId, groupRecords]) => {
-                      const member = familyMembers.find((m) => m.id === parseInt(userId));
-                      const roleName = member?.role || '其他';
-                      const roleIcon = ROLE_ICONS[roleName] || ROLE_ICONS['其他'];
+                    const today = dayjs().format('YYYY-MM-DD');
 
-                      // 按日期分组
-                      const recordsByDate: Record<string, GrowthRecord[]> = {};
-                      groupRecords.forEach((record) => {
-                        const dateStr = dayjs(record.created_at).format('YYYY-MM-DD');
-                        if (!recordsByDate[dateStr]) {
-                          recordsByDate[dateStr] = [];
-                        }
-                        recordsByDate[dateStr].push(record);
-                      });
-
-                      // 按日期排序（最新的在前面）
-                      const sortedDates = Object.keys(recordsByDate).sort((a, b) => {
-                        return new Date(b).getTime() - new Date(a).getTime();
-                      });
-
-                      const today = dayjs().format('YYYY-MM-DD');
-
-                      return (
-                        <div key={userId} className="user-group">
-                          <div className="group-header">
-                            <div className="group-role">
-                              <span className="role-icon">{roleIcon}</span>
-                              <span className="role-name">{member?.name || '未知'}</span>
-                              <span className="role-text">{roleName}</span>
-                            </div>
-                            <Tag color="blue">{roleName}</Tag>
+                    return (
+                      <div key={userId} className="user-group">
+                        <div className="group-header">
+                          <div className="group-role">
+                            <span className="role-icon">{roleIcon}</span>
+                            <span className="role-name">{member?.name || '未知'}</span>
+                            <span className="role-text">{roleName}</span>
                           </div>
-                          {sortedDates.map((dateStr) => {
-                            const dateRecords = recordsByDate[dateStr];
-                            const isToday = dateStr === today;
-                            const groupKey = `${userId}_${dateStr}`;
-                            const isExpanded = expandedGroups[groupKey] !== undefined
-                              ? expandedGroups[groupKey]
-                              : isToday;
-
-                            return (
-                              <div key={dateStr} className="date-group">
-                                <div
-                                  className="date-header"
-                                  onClick={() => {
-                                    setExpandedGroups(prev => ({
-                                      ...prev,
-                                      [groupKey]: !isExpanded,
-                                    }));
-                                  }}
-                                  style={{ cursor: 'pointer' }}
-                                >
-                                  <span className="date-text">{dateStr}</span>
-                                  <span className="record-count">({dateRecords.length}条记录)</span>
-                                  <DownOutlined
-                                    className={`expand-icon ${isExpanded ? 'expanded' : ''}`}
-                                  />
-                                </div>
-                                {isExpanded && (
-                                  <div className="date-records">
-                                    {dateRecords.map((record) => (
-                                      <Timeline.Item
-                                        key={record.id}
-                                        color={getTagColor(record.tags)}
-                                        dot={<CaretRightOutlined style={{ fontSize: '16px' }} />}
-                                      >
-                                        <Card
-                                          size="small"
-                                          className="record-card"
-                                          hoverable
-                                        >
-                                          <div className="record-header">
-                                            <div className="record-meta">
-                                              <span className="record-time">
-                                                {dayjs(record.created_at).format('YYYY-MM-DD HH:mm')}
-                                              </span>
-                                              <Space>
-                                                {record.tags?.map((tag) => (
-                                                  <Tag key={tag} color={getTagColor([tag])}>
-                                                    {tag}
-                                                  </Tag>
-                                                ))}
-                                              </Space>
-                                            </div>
-                                          </div>
-                                          <div className="record-content">
-                                            {record.content}
-                                          </div>
-                                          {/* 媒体文件显示 */}
-                                          {record.media && record.media.length > 0 && (
-                                            <div className="record-media">
-                                              <Space wrap size="small">
-                                                {record.media.map((media: MediaItem, index: number) => (
-                                                  <div key={index} className="media-item">
-                                                    {media.type === 'image' ? (
-                                                      <Image
-                                                        src={`${getApiBaseUrl()}${media.url}`}
-                                                        alt={`记录图片 ${index + 1}`}
-                                                        style={{ width: 120, height: 120, objectFit: 'cover', borderRadius: 8 }}
-                                                        preview={{
-                                                          src: `${getApiBaseUrl()}${media.url}`,
-                                                        }}
-                                                      />
-                                                    ) : (
-                                                      <video
-                                                        src={`${getApiBaseUrl()}${media.url}`}
-                                                        style={{ width: 120, height: 120, objectFit: 'cover', borderRadius: 8 }}
-                                                        controls
-                                                      />
-                                                    )}
-                                                  </div>
-                                                ))}
-                                              </Space>
-                                            </div>
-                                          )}
-                                          {record.user_id === currentUserId && (
-                                            <Button
-                                              type="text"
-                                              size="small"
-                                              danger
-                                              icon={<DeleteOutlined />}
-                                              onClick={() => handleDeleteRecord(record.id)}
-                                              className="delete-btn"
-                                            >
-                                              删除
-                                            </Button>
-                                          )}
-                                        </Card>
-                                      </Timeline.Item>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
+                          <Tag color="blue">{roleName}</Tag>
                         </div>
-                      );
-                    });
-                  })()}
+                        {sortedDates.map((dateStr) => {
+                          const dateRecords = recordsByDate[dateStr];
+                          const isToday = dateStr === today;
+                          const groupKey = `${userId}_${dateStr}`;
+                          const isExpanded = expandedGroups[groupKey] !== undefined
+                            ? expandedGroups[groupKey]
+                            : isToday;
+
+                          return (
+                            <div key={dateStr} className="date-group">
+                              <div
+                                className="date-header"
+                                onClick={() => {
+                                  setExpandedGroups(prev => ({
+                                    ...prev,
+                                    [groupKey]: !isExpanded,
+                                  }));
+                                }}
+                                style={{ cursor: 'pointer' }}
+                              >
+                                <span className="date-text">{dateStr}</span>
+                                <span className="record-count">({dateRecords.length}条记录)</span>
+                                <DownOutlined
+                                  className={`expand-icon ${isExpanded ? 'expanded' : ''}`}
+                                />
+                              </div>
+                              {isExpanded && (
+                                <div className="date-records">
+                                  {dateRecords.map((record) => (
+                                    <Timeline.Item
+                                      key={record.id}
+                                      color={getTagColor(record.tags)}
+                                      dot={<CaretRightOutlined style={{ fontSize: '16px' }} />}
+                                    >
+                                      <Card
+                                        size="small"
+                                        className="record-card"
+                                        hoverable
+                                      >
+                                        <div className="record-header">
+                                          <div className="record-meta">
+                                            <span className="record-time">
+                                              {dayjs(record.created_at).format('YYYY-MM-DD HH:mm')}
+                                            </span>
+                                            <Space>
+                                              {record.tags?.map((tag) => (
+                                                <Tag key={tag} color={getTagColor([tag])}>
+                                                  {tag}
+                                                </Tag>
+                                              ))}
+                                            </Space>
+                                          </div>
+                                        </div>
+                                        <div className="record-content">
+                                          {record.content}
+                                        </div>
+                                        {/* 媒体文件显示 */}
+                                        {record.media && record.media.length > 0 && (
+                                          <div className="record-media">
+                                            <Space wrap size="small">
+                                              {record.media.map((media: MediaItem, index: number) => (
+                                                <div key={index} className="media-item">
+                                                  {media.type === 'image' ? (
+                                                    <Image
+                                                      src={`${getApiBaseUrl()}${media.url}`}
+                                                      alt={`记录图片 ${index + 1}`}
+                                                      style={{ width: 120, height: 120, objectFit: 'cover', borderRadius: 8 }}
+                                                      preview={{
+                                                        src: `${getApiBaseUrl()}${media.url}`,
+                                                      }}
+                                                    />
+                                                  ) : (
+                                                    <video
+                                                      src={`${getApiBaseUrl()}${media.url}`}
+                                                      style={{ width: 120, height: 120, objectFit: 'cover', borderRadius: 8 }}
+                                                      controls
+                                                    />
+                                                  )}
+                                                </div>
+                                              ))}
+                                            </Space>
+                                          </div>
+                                        )}
+                                        {record.user_id === currentUserId && (
+                                          <Button
+                                            type="text"
+                                            size="small"
+                                            danger
+                                            icon={<DeleteOutlined />}
+                                            onClick={() => handleDeleteRecord(record.id)}
+                                            className="delete-btn"
+                                          >
+                                            删除
+                                          </Button>
+                                        )}
+                                      </Card>
+                                    </Timeline.Item>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
                 </Timeline>
               )}
             </div>
@@ -992,6 +1014,25 @@ const TimelinePage: React.FC = () => {
               </div>
             )}
           </Modal>
+
+          {/* 家庭管理 Drawer */}
+          <Drawer
+            title={
+              <Space>
+                <SettingOutlined />
+                <span>家庭管理</span>
+              </Space>
+            }
+            placement="right"
+            width={500}
+            open={showManagement}
+            onClose={() => setShowManagement(false)}
+            destroyOnClose
+          >
+            {babyId && (
+              <FamilyManagementPanel babyId={babyId} />
+            )}
+          </Drawer>
         </>
       )}
     </div>

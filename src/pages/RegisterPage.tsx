@@ -3,19 +3,9 @@ import { Form, Input, Button, message, Radio } from 'antd';
 import { LockOutlined, MailOutlined, UserOutlined, GiftOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { getApiBaseUrl } from '../utils/config';
+import { ROLE_OPTIONS } from '../types';
+import { storage } from '../utils/storage';
 import './RegisterPage.css';
-
-// 角色选项
-const ROLE_OPTIONS = [
-  { value: '爸爸', label: '爸爸', icon: '👨' },
-  { value: '妈妈', label: '妈妈', icon: '👩' },
-  { value: '爷爷', label: '爷爷', icon: '👴' },
-  { value: '奶奶', label: '奶奶', icon: '👵' },
-  { value: '姥姥', label: '姥姥', icon: '👵' },
-  { value: '姥爷', label: '姥爷', icon: '👴' },
-  { value: '哥哥', label: '哥哥', icon: '👦' },
-  { value: '姐姐', label: '姐姐', icon: '👧' },
-];
 
 const RegisterPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
@@ -39,15 +29,12 @@ const RegisterPage: React.FC = () => {
       });
 
       const data = await response.json();
-      console.log('Register response:', data);
 
       if (data.code === 200) {
         message.success(data.message || '注册成功！');
-        console.log('Register - data.data.baby_id:', data.data.baby_id);
         // 保存 baby_id 到 localStorage
         if (data.data.baby_id) {
-          localStorage.setItem('baby_id', String(data.data.baby_id));
-          console.log('Register - saved baby_id to localStorage:', localStorage.getItem('baby_id'));
+          storage.setBabyId(data.data.baby_id);
         }
         navigate('/timeline', { state: { fromRegister: true } });
       } else {
@@ -92,7 +79,7 @@ const RegisterPage: React.FC = () => {
             name="name"
             rules={[
               { required: true, message: '请输入您的姓名' },
-              { min: 2, message: '姓名至少2个字符' },
+              { min: 2, message: '姓名至少 2 个字符' },
             ]}
           >
             <Input
@@ -105,7 +92,7 @@ const RegisterPage: React.FC = () => {
             name="password"
             rules={[
               { required: true, message: '请输入密码' },
-              { min: 6, message: '密码至少6位' },
+              { min: 6, message: '密码至少 6 位' },
               {
                 pattern: /^(?=.*[a-zA-Z])(?=.*\d).+$/,
                 message: '密码必须包含字母和数字',
@@ -114,7 +101,7 @@ const RegisterPage: React.FC = () => {
           >
             <Input.Password
               prefix={<LockOutlined />}
-              placeholder="密码（至少6位，需包含字母和数字）"
+              placeholder="密码（至少 6 位，需包含字母和数字）"
             />
           </Form.Item>
 
@@ -144,7 +131,7 @@ const RegisterPage: React.FC = () => {
             name="baby_id"
             rules={[
               { required: true, message: '请输入出生证编号' },
-              { min: 5, message: '出生证编号至少5个字符' },
+              { min: 5, message: '出生证编号至少 5 个字符' },
               { pattern: /^[A-Za-z0-9]+$/, message: '只能包含字母和数字' },
             ]}
           >
