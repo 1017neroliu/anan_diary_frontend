@@ -1,20 +1,20 @@
 .invite-code-panel {
-  margin-bottom: 16px;
+  margin-bottom: 0;
 }
 
 .invite-code-panel .ant-card-body {
-  padding: 16px;
+  padding: var(--space-md);
 }
 
 .invite-content {
-  min-height: 120px;
+  min-height: 100px;
 }
 
-/* 活跃邀请码样式 */
+/* 活跃邀请码 */
 .invite-active {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-md);
 }
 
 .invite-code-display {
@@ -27,28 +27,34 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #f5f5f5;
-  border-radius: 8px;
-  padding: 12px 16px;
-  border: 1px dashed #d9d9d9;
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  border: 1px dashed var(--color-bg-tertiary);
+  transition: all var(--duration-fast) var(--ease-out);
+}
+
+.code-box:hover {
+  border-color: var(--color-accent-light);
+  background: var(--color-accent-bg);
 }
 
 .code-text {
   font-size: 20px !important;
-  font-family: 'Courier New', monospace;
+  font-family: var(--font-mono);
   letter-spacing: 2px;
-  color: #1890ff !important;
-  font-weight: 600;
+  color: var(--color-accent) !important;
+  font-weight: 700;
 }
 
 .invite-stats {
-  padding: 12px 0;
-  border-top: 1px solid #f0f0f0;
-  border-bottom: 1px solid #f0f0f0;
+  padding: var(--space-sm) 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
 }
 
 .invite-stats .ant-space-split {
-  color: #d9d9d9;
+  color: var(--color-bg-tertiary);
 }
 
 .invite-actions {
@@ -56,21 +62,25 @@
   justify-content: center;
 }
 
-/* 空状态样式 */
+/* 空状态 */
 .invite-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24px 0;
+  padding: var(--space-lg) 0;
   text-align: center;
+}
+
+.invite-empty .anticon {
+  color: var(--color-bg-tertiary) !important;
 }
 
 .invite-empty .ant-typography {
   margin-bottom: 8px;
 }
 
-/* 历史记录样式 */
+/* 历史 */
 .invite-history {
   max-height: 400px;
   overflow-y: auto;
@@ -79,15 +89,16 @@
 .history-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-sm);
 }
 
 .history-item {
-  transition: all 0.3s;
+  transition: all var(--duration-fast) var(--ease-out);
 }
 
 .history-item:hover {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
 }
 
 .history-header {
@@ -97,9 +108,11 @@
 }
 
 .history-code {
-  font-family: 'Courier New', monospace;
-  font-size: 16px;
+  font-family: var(--font-mono);
+  font-size: 15px;
   letter-spacing: 1px;
+  font-weight: 700;
+  color: var(--color-accent);
 }
 
 .history-info {
@@ -107,5 +120,5 @@
 }
 
 .history-info .ant-space-split {
-  color: #d9d9d9;
+  color: var(--color-bg-tertiary);
 }

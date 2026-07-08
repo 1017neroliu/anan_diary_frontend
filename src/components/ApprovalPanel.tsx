@@ -6,7 +6,7 @@ import {
   UserAddOutlined,
   ClockCircleOutlined,
 } from '@ant-design/icons';
-import { approvalAPI } from '../services/api';
+import { approvalAPI } from '../services/approval.api';
 import type { MembershipApproval } from '../types';
 import { ROLE_ICONS } from '../types';
 import './ApprovalPanel.css';

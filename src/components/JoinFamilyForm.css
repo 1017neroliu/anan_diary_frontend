@@ -1,58 +1,90 @@
 .join-family-form {
-  margin-bottom: 16px;
+  margin-bottom: 0;
 }
 
 .join-family-form .ant-card-body {
-  padding: 16px;
+  padding: var(--space-md);
 }
 
 .form-content {
-  max-width: 500px;
-  margin: 0 auto;
+  max-width: 100%;
+  margin: 0;
 }
 
 .form-description {
-  margin-bottom: 24px;
+  margin-bottom: var(--space-md);
   text-align: center;
+  color: var(--color-text-secondary) !important;
+  font-size: 14px;
 }
 
 .form-tips {
-  margin-top: 16px;
-  padding: 12px;
-  background: #f5f5f5;
-  border-radius: 8px;
-  text-align: center;
+  margin-top: var(--space-md);
+  padding: var(--space-md);
+  background: var(--color-accent-bg);
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--color-accent);
 }
 
-/* 提交成功样式 */
+.form-tips .ant-typography {
+  color: var(--color-text-secondary) !important;
+  line-height: 1.6;
+}
+
+/* 提交成功 */
 .submit-success {
   text-align: center;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
 }
 
 .submit-success .success-content {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 20px 0;
+  padding: var(--space-md) 0;
+}
+
+.submit-success .anticon {
+  color: var(--color-success) !important;
 }
 
 .submit-success .ant-typography {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-sm);
 }
 
 .submit-success .ant-typography-secondary {
   line-height: 1.8;
+  color: var(--color-text-secondary) !important;
 }
 
-/* 表单样式优化 */
+/* 表单 */
 .join-family-form .ant-form-item-label > label {
   font-weight: 500;
+  color: var(--color-text-primary);
+  font-size: 13px;
 }
 
 .join-family-form .ant-select-selector {
   font-size: 14px;
+  border-radius: var(--radius-md) !important;
+  height: 44px !important;
 }
 
 .join-family-form .ant-input-affix-wrapper {
   font-size: 14px;
+  height: 44px !important;
+  border-radius: var(--radius-md) !important;
+}
+
+/* 内层 input 高度自适应外层 affix-wrapper，避免固定高度撑破背景 */
+.join-family-form .ant-input-affix-wrapper > .ant-input {
+  height: auto !important;
+}
+
+.join-family-form .ant-btn-primary {
+  height: 44px !important;
+  border-radius: var(--radius-md) !important;
+  font-weight: 600 !important;
 }

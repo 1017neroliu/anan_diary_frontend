@@ -1,8 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Modal, Form, Input, Tag, Button, Space, message, Select, Upload, Image } from 'antd';
+import { PlusOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { MediaItem, Baby } from '../types';
-import { getApiBaseUrl } from '../utils/config';
+import { babyAPI } from '../services/baby.api';
+import { recordAPI } from '../services/record.api';
+import { milestoneAPI, type Milestone } from '../services/milestone.api';
+import { baseURL } from '../services/api';
 import './RecordForm.css';
 
 interface RecordFormProps {
@@ -10,12 +14,6 @@ interface RecordFormProps {
   babyId: number;
   onSuccess?: () => void;
   onClose?: () => void;
-}
-
-interface Milestone {
-  id: number;
-  name: string;
-  days_offset: number;
 }
 
 // 计算宝宝年龄（天数）
@@ -44,6 +42,7 @@ const RecordForm: React.FC<RecordFormProps> = ({
   const [loading, setLoading] = useState(false);
   const [mediaList, setMediaList] = useState<MediaItem[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
   // 获取宝宝列表和宝宝信息
   useEffect(() => {
@@ -52,34 +51,31 @@ const RecordForm: React.FC<RecordFormProps> = ({
     const loadBabies = async () => {
       setLoading(true);
       try {
-        const response = await fetch(`${getApiBaseUrl()}/api/baby`, {
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`,
-          },
-        });
-        const data = await response.json();
+        const res = await babyAPI.getList();
+        const data = res.data;
         if (data.code === 200) {
-          setBabies(data.data || []);
+          const list = data.data || [];
+          setBabies(list);
           // 如果有传入 babyId，优先使用该 babyId
-          if (babyId && data.data.length > 0) {
-            const found = data.data.find((b: Baby) => b.id === babyId);
+          if (babyId && list.length > 0) {
+            const found = list.find((b: Baby) => b.id === babyId);
             if (found) {
               setSelectedBabyId(babyId);
               setBabyInfo(found);
               // 只有一个宝宝时，自动填充表单
-              if (data.data.length === 1) {
+              if (list.length === 1) {
                 form.setFieldsValue({ baby_id: babyId });
               }
               return;
             }
           }
           // 否则选择第一个宝宝
-          if (data.data.length > 0) {
-            const firstBaby = data.data[0];
+          if (list.length > 0) {
+            const firstBaby = list[0];
             setSelectedBabyId(firstBaby.id);
             setBabyInfo(firstBaby);
             // 只有一个宝宝时，自动填充表单
-            if (data.data.length === 1) {
+            if (list.length === 1) {
               form.setFieldsValue({ baby_id: firstBaby.id });
             }
           }
@@ -106,12 +102,8 @@ const RecordForm: React.FC<RecordFormProps> = ({
 
   const fetchMilestones = async () => {
     try {
-      const response = await fetch(`${getApiBaseUrl()}/api/milestone`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
-        },
-      });
-      const data = await response.json();
+      const res = await milestoneAPI.getList();
+      const data = res.data;
       if (data.code === 200) {
         setMilestones(data.data || []);
       }
@@ -138,26 +130,10 @@ const RecordForm: React.FC<RecordFormProps> = ({
   // 上传媒体文件
   const uploadMedia = async (file: File): Promise<MediaItem | null> => {
     try {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        message.error('请先登录');
-        return null;
-      }
+      const res = await recordAPI.uploadMedia(file);
+      const data = res.data;
 
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const response = await fetch(`${getApiBaseUrl()}/api/growth-record/media`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-        body: formData,
-      });
-
-      const data = await response.json();
-
-      if (data.code === 200) {
+      if (data.code === 200 && data.data) {
         return {
           type: data.data.type,
           url: data.data.url,
@@ -181,26 +157,20 @@ const RecordForm: React.FC<RecordFormProps> = ({
 
     setSubmitting(true);
     try {
-      const response = await fetch(`${getApiBaseUrl()}/api/growth-record`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
-        },
-        body: JSON.stringify({
-          baby_id: selectedBabyId,
-          content: values.content,
-          tags: values.tags || [],
-          media: mediaList,
-        }),
+      const res = await recordAPI.create({
+        baby_id: selectedBabyId,
+        content: values.content,
+        tags: selectedTags,
+        media: mediaList,
       });
 
-      const data = await response.json();
+      const data = res.data;
 
       if (data.code === 200) {
         message.success('记录提交成功！');
         form.resetFields();
         setMediaList([]);
+        setSelectedTags([]);
         // 触发自定义事件，通知 TimelinePage 刷新贡献榜
         window.dispatchEvent(new CustomEvent('refresh-contributions'));
         if (onSuccess) {
@@ -223,6 +193,7 @@ const RecordForm: React.FC<RecordFormProps> = ({
   const handleCancel = () => {
     form.resetFields();
     setMediaList([]);
+    setSelectedTags([]);
     if (onClose) {
       onClose();
     }
@@ -244,6 +215,15 @@ const RecordForm: React.FC<RecordFormProps> = ({
     setMediaList(mediaList.filter((_, i) => i !== index));
   };
 
+  // 切换里程碑标签选中态
+  const toggleTag = (tagName: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tagName)
+        ? prev.filter((t) => t !== tagName)
+        : [...prev, tagName],
+    );
+  };
+
   return (
     <Modal
       title="添加成长记录"
@@ -253,7 +233,7 @@ const RecordForm: React.FC<RecordFormProps> = ({
       className="record-modal"
       destroyOnHidden
       footer={[
-        <Button key="cancel" onClick={handleCancel}>
+        <Button key="cancel" onClick={handleCancel} size="large">
           取消
         </Button>,
       ]}
@@ -320,19 +300,24 @@ const RecordForm: React.FC<RecordFormProps> = ({
           />
         </Form.Item>
 
-        <Form.Item label="里程碑标签" name="tags" valuePropName="tags">
+        <Form.Item label="里程碑标签">
           <div className="milestone-tags">
             <Space wrap>
-              <span className="tag-label">推荐标签：</span>
+              <span className="tag-label">可选标签：</span>
               {milestones.length > 0 ? (
-                milestones.map((m) => (
-                  <Tag
-                    key={m.id}
-                    color={suggestedTags.includes(m.name) ? 'blue' : 'default'}
-                  >
-                    {m.name}
-                  </Tag>
-                ))
+                milestones.map((m) => {
+                  const selected = selectedTags.includes(m.name);
+                  const suggested = suggestedTags.includes(m.name);
+                  return (
+                    <Tag
+                      key={m.id}
+                      className={`milestone-tag ${selected ? 'milestone-tag-selected' : ''} ${suggested ? 'milestone-tag-suggested' : ''}`}
+                      onClick={() => toggleTag(m.name)}
+                    >
+                      {suggested && <span className="suggest-dot" />}{m.name}
+                    </Tag>
+                  );
+                })
               ) : (
                 <span className="tag-hint">暂无数据</span>
               )}
@@ -349,8 +334,8 @@ const RecordForm: React.FC<RecordFormProps> = ({
             beforeUpload={handleMediaUpload}
             disabled={uploading}
           >
-            <Button icon={uploading ? <></> : <></>} loading={uploading}>
-              {uploading ? '上传中...' : '上传照片/视频'}
+            <Button icon={<PlusOutlined />} loading={uploading} block>
+              {uploading ? '上传中…' : '上传照片/视频'}
             </Button>
           </Upload>
         </Form.Item>
@@ -364,17 +349,17 @@ const RecordForm: React.FC<RecordFormProps> = ({
                   <div key={index} className="media-preview-item">
                     {item.type === 'image' ? (
                       <Image
-                        src={`${getApiBaseUrl()}${item.url}`}
+                        src={`${baseURL}${item.url}`}
                         alt={`上传的图片 ${index + 1}`}
                         style={{ width: 100, height: 100, objectFit: 'cover', borderRadius: 8 }}
                         preview={{
-                          src: `${getApiBaseUrl()}${item.url}`,
+                          src: `${baseURL}${item.url}`,
                         }}
                       />
                     ) : (
                       <div style={{ position: 'relative', width: 100, height: 100 }}>
                         <video
-                          src={`${getApiBaseUrl()}${item.url}`}
+                          src={`${baseURL}${item.url}`}
                           style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8 }}
                           controls
                         />

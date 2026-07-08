@@ -1,0 +1,64 @@
+/* TimelineActions — Export preview modal */
+
+.export-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-sm);
+}
+
+.export-stat {
+  padding: var(--space-md);
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-md);
+  transition: all var(--duration-fast) var(--ease-out);
+}
+
+.export-stat:hover {
+  background: var(--color-bg-tertiary);
+}
+
+.export-stat-wide {
+  grid-column: span 2;
+}
+
+.export-stat-accent {
+  background: var(--color-accent-bg);
+}
+
+.export-stat-label {
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+  margin-bottom: 4px;
+}
+
+.export-stat-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-accent);
+  letter-spacing: -0.01em;
+}
+
+.export-stat-value-sm {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.export-stat-accent .export-stat-value {
+  color: var(--color-accent-dark);
+}
+
+.export-note {
+  margin-top: var(--space-md);
+  padding: var(--space-md);
+  background: rgba(255, 149, 0, 0.08);
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--color-warning);
+}
+
+.export-note p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}

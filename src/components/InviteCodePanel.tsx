@@ -8,7 +8,7 @@ import {
   ExclamationCircleOutlined,
   ShareAltOutlined,
 } from '@ant-design/icons';
-import { invitationAPI } from '../services/api';
+import { invitationAPI } from '../services/invitation.api';
 import type { Invitation } from '../types';
 import './InviteCodePanel.css';
 

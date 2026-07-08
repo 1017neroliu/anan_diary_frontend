@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { storage } from '../utils/storage';
-import { getApiBaseUrl } from '../utils/config';
+import { setBabyId, clearBabyId } from '../services/baby-storage';
+import { authAPI } from '../services/auth.api';
+import { getToken, getEmail, getUserId, setToken, setUserId, setEmail, clearAuth } from '../services/token';
 import type { User } from '../types';
 
 interface AuthContextType {
@@ -24,15 +25,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   useEffect(() => {
     const initAuth = async () => {
       try {
-        const token = storage.getToken();
-        const email = storage.getEmail();
-        const userId = storage.getUserId();
+        const token = getToken();
+        const email = getEmail();
+        const userId = getUserId();
 
         if (token && email) {
           setUser({
             id: userId || 0,
             email,
-            role: '爸爸', // 默认角色
+            role: '爸爸', // 默认角色，立即刷新以获取真实角色
           });
           // 立即刷新用户信息获取真实角色
           await refreshUser();
@@ -50,38 +51,28 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   // 登录
   const login = async (email: string, password: string) => {
-    const response = await fetch(`${getApiBaseUrl()}/api/auth/login`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ email, password }),
-    });
+    const res = await authAPI.login({ email, password });
+    const data = res.data;
+    if (data.code === 200 && data.data) {
+      const loginData = data.data;
 
-    const data = await response.json();
-    console.log('AuthContext login - data:', data);
+      // 保存认证凭据到 localStorage
+      setToken(loginData.token);
+      setUserId(loginData.user_id);
+      setEmail(loginData.email);
 
-    if (data.code === 200) {
-      // 保存token
-      storage.setToken(data.data.token);
-      storage.setUserId(data.data.user_id);
-      storage.setEmail(data.data.email);
-
-      // 保存baby_id（从登录接口获取）
-      if (data.data.baby_id) {
-        storage.setBabyId(data.data.baby_id);
-        console.log('AuthContext login - saved baby_id:', data.data.baby_id, 'stored:', localStorage.getItem('baby_id'));
+      // 保存 baby_id（从登录接口获取）
+      if (loginData.baby_id) {
+        setBabyId(loginData.baby_id);
       } else {
-        console.log('AuthContext login - no baby_id');
-        storage.clearBabyId();
+        clearBabyId();
       }
 
       setUser({
-        id: data.data.user_id,
-        email: data.data.email,
-        name: data.data.name || '',
-        role: data.data.role || '爸爸',
-        baby_id: data.data.baby_id || null,
+        id: loginData.user_id,
+        email: loginData.email,
+        role: (loginData.role as User['role']) || '爸爸',
+        baby_id: loginData.baby_id ?? null,
       });
     } else {
       throw new Error(data.message);
@@ -90,10 +81,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   // 退出登录
   const logout = () => {
-    storage.removeToken();
-    storage.removeUserId();
-    storage.removeEmail();
-    storage.clearBabyId();
+    clearAuth();
+    clearBabyId();
     setUser(null);
     navigate('/login');
   };
@@ -101,19 +90,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   // 刷新用户信息 - 使用 useCallback 保持引用稳定
   const refreshUser = useCallback(async () => {
     try {
-      const response = await fetch(`${getApiBaseUrl()}/api/auth/me`, {
-        headers: {
-          'Authorization': `Bearer ${storage.getToken()}`,
-        },
-      });
-
-      const data = await response.json();
-      if (data.code === 200) {
+      const res = await authAPI.getCurrentUser();
+      const data = res.data;
+      if (data.code === 200 && data.data) {
         setUser({
           id: data.data.id,
           email: data.data.email,
-          name: data.data.name || '',
-          role: data.data.role || '爸爸',
+          role: (data.data.role as User['role']) || '爸爸',
         });
       }
     } catch (error) {
@@ -123,7 +106,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   // 更新用户角色
   const updateUserRole = (role: string) => {
-    setUser((prev) => prev ? { ...prev, role } : null);
+    setUser((prev) => prev ? { ...prev, role: role as User['role'] } : null);
   };
 
   return (

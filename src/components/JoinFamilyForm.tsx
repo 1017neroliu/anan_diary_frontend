@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Form, Input, Select, Button, message, Card, Typography, Space } from 'antd';
 import { UserAddOutlined, GiftOutlined, CheckCircleOutlined } from '@ant-design/icons';
-import { invitationAPI } from '../services/api';
+import { invitationAPI } from '../services/invitation.api';
 import { ROLE_OPTIONS } from '../types';
 import './JoinFamilyForm.css';
 
@@ -32,7 +32,7 @@ const JoinFamilyForm: React.FC<JoinFamilyFormProps> = ({ babyId, onSuccess, onCa
       const res = await invitationAPI.join({
         baby_id: babyId,
         code: values.code.toUpperCase().trim(),
-        role: values.role,
+        role: values.role as import('../types').Role,
         name: values.name,
         reason: values.reason,
       });

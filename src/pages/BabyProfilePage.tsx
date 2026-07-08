@@ -3,11 +3,12 @@ import { Form, Input, DatePicker, Button, message, Tabs } from 'antd';
 import { GiftOutlined, UserOutlined, HomeOutlined, SettingOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { getApiBaseUrl } from '../utils/config';
-import { storage } from '../utils/storage';
+import { babyAPI } from '../services/baby.api';
+import { setBabyId as persistBabyId, getBabyId as loadBabyId } from '../services/baby-storage';
 import dayjs from 'dayjs';
 import JoinFamilyForm from '../components/JoinFamilyForm';
 import FamilyManagementPanel from '../components/FamilyManagementPanel';
+import '../components/LoginForm.css';
 import './BabyProfilePage.css';
 
 const { TextArea } = Input;
@@ -20,7 +21,7 @@ interface BabyProfilePageProps {
 const BabyProfilePage: React.FC<BabyProfilePageProps> = ({ onCancel, existingBabyId }) => {
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('create');
-  const [babyId, setBabyId] = useState<number | null>(existingBabyId || storage.getBabyId());
+  const [babyId, setBabyId] = useState<number | null>(existingBabyId || loadBabyId());
   const navigate = useNavigate();
   const { user } = useAuth();
   const [form] = Form.useForm();
@@ -33,16 +34,10 @@ const BabyProfilePage: React.FC<BabyProfilePageProps> = ({ onCancel, existingBab
   }, [babyId]);
 
   const checkAdmin = async () => {
+    if (!babyId) return;
     try {
-      const token = localStorage.getItem('token');
-      if (!token || !babyId) return;
-
-      const response = await fetch(`${getApiBaseUrl()}/api/baby/${babyId}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-      });
-      const data = await response.json();
+      const res = await babyAPI.getById(babyId);
+      const data = res.data;
       if (data.code === 200 && data.data) {
         const isCreator = data.data.user_id === user?.id;
         // 如果不是创建者，不允许切换到管理面板 Tab
@@ -57,46 +52,28 @@ const BabyProfilePage: React.FC<BabyProfilePageProps> = ({ onCancel, existingBab
 
   // 导航到时光轴
   const navigateToTimeline = () => {
-    const localStorageBabyId = storage.getBabyId();
-    const hasExistingBaby = existingBabyId || localStorageBabyId;
-
-    if (hasExistingBaby) {
-      sessionStorage.setItem('babyProfileSkipFetch', 'true');
-      if (onCancel) onCancel();
-      navigate('/timeline', { replace: true });
-    } else {
-      sessionStorage.setItem('babyProfileCreated', 'true');
-      if (onCancel) onCancel();
-      navigate('/timeline', { replace: true });
-    }
+    if (onCancel) onCancel();
+    navigate('/timeline', { replace: true, state: { babyProfileSkipFetch: true } });
   };
 
   const onFinish = async (values: any) => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
-      const response = await fetch(`${getApiBaseUrl()}/api/baby`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          name: values.name,
-          birth_date: values.birth_date,
-          baby_id: values.baby_id,
-          user_email: user?.email,
-          user_name: user?.name,
-          user_role: user?.role,
-        }),
+      const res = await babyAPI.create({
+        name: values.name,
+        birth_date: values.birth_date,
+        baby_id: values.baby_id,
+        user_email: user?.email,
+        user_name: user?.name,
+        user_role: user?.role,
       });
 
-      const data = await response.json();
+      const data = res.data;
 
       if (data.code === 200) {
         message.success('宝宝档案创建成功！');
         if (data.data?.id) {
-          storage.setBabyId(data.data.id);
+          persistBabyId(data.data.id);
           setBabyId(data.data.id);
           // 创建成功后切换到管理面板
           setActiveTab('manage');
@@ -114,9 +91,8 @@ const BabyProfilePage: React.FC<BabyProfilePageProps> = ({ onCancel, existingBab
 
   // 处理加入家庭成功
   const handleJoinSuccess = () => {
-    sessionStorage.setItem('babyProfileSkipFetch', 'true');
     if (onCancel) onCancel();
-    navigate('/timeline', { replace: true });
+    navigate('/timeline', { replace: true, state: { babyProfileSkipFetch: true } });
   };
 
   // Tab 配置
@@ -289,6 +265,7 @@ const BabyProfilePage: React.FC<BabyProfilePageProps> = ({ onCancel, existingBab
     <div className="baby-profile-page">
       <div className="baby-profile-card">
         <div className="profile-header">
+          <div className="auth-logo">👶</div>
           <h1>宝宝档案</h1>
           <p>创建新档案、加入家庭或管理家庭成员</p>
         </div>

@@ -3,7 +3,7 @@ import { Form, Input, DatePicker, Button, message } from 'antd';
 import { UserOutlined, GiftOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
-import { babyAPI } from '../services/api';
+import { babyAPI } from '../services/baby.api';
 import './BabyProfileWizard.css';
 
 const { TextArea } = Input;

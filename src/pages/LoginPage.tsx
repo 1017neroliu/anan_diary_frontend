@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import LoginForm from '../components/LoginForm';
+import { isAuthenticated } from '../services/token';
 import './LoginPage.css';
 
 const LoginPage: React.FC = () => {
@@ -11,8 +12,7 @@ const LoginPage: React.FC = () => {
   useEffect(() => {
     // 只在首次加载时检查token
     if (location.pathname === '/login') {
-      const token = localStorage.getItem('token');
-      if (token) {
+      if (isAuthenticated()) {
         navigate('/timeline', { replace: true });
       }
     }

@@ -1,51 +1,162 @@
+/* ========================================
+   BabyProfilePage — Apple-style profile card
+   ======================================== */
+
 .baby-profile-page {
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-  padding: 20px;
+  background: var(--color-bg-secondary);
+  padding: var(--space-lg);
+  position: relative;
+  overflow: hidden;
+}
+
+/* 柔光背景 */
+.baby-profile-page::before,
+.baby-profile-page::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.baby-profile-page::before {
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, #a855f7, transparent 70%);
+  top: -150px;
+  left: -150px;
+  animation: blob-float 12s ease-in-out infinite;
+}
+
+.baby-profile-page::after {
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, #6366f1, transparent 70%);
+  bottom: -200px;
+  right: -200px;
+  animation: blob-float 15s ease-in-out infinite reverse;
 }
 
 .baby-profile-card {
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
-  padding: 48px;
+  position: relative;
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl);
+  padding: var(--space-2xl);
   width: 100%;
   max-width: 500px;
+  animation: scaleIn var(--duration-slow) var(--ease-spring) both;
 }
 
 .profile-header {
   text-align: center;
-  margin-bottom: 32px;
+  margin-bottom: var(--space-xl);
 }
 
 .profile-header h1 {
-  font-size: 28px;
-  font-weight: 600;
-  color: #333;
-  margin: 0 0 8px 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+  margin: 0 0 6px 0;
 }
 
 .profile-header p {
-  font-size: 14px;
-  color: #999;
+  font-size: 15px;
+  color: var(--color-text-secondary);
   margin: 0;
 }
 
+/* Tab 分段控制器风格 */
+.baby-profile-card .ant-tabs-nav {
+  margin-bottom: var(--space-lg);
+}
+
+.baby-profile-card .ant-tabs-tab {
+  padding: 8px 16px !important;
+  margin: 0 4px 0 0 !important;
+  font-weight: 500 !important;
+  color: var(--color-text-secondary) !important;
+  border-radius: var(--radius-sm) !important;
+  transition: all var(--duration-fast) var(--ease-out) !important;
+}
+
+.baby-profile-card .ant-tabs-tab:hover {
+  color: var(--color-text-primary) !important;
+}
+
+.baby-profile-card .ant-tabs-tab-active {
+  background: var(--color-accent-bg) !important;
+}
+
+.baby-profile-card .ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--color-accent) !important;
+  font-weight: 600 !important;
+}
+
+.baby-profile-card .ant-tabs-ink-bar {
+  background: var(--color-accent) !important;
+  height: 3px !important;
+  border-radius: var(--radius-full) !important;
+}
+
+.baby-profile-card .ant-tabs-top > .ant-tabs-nav::before {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06) !important;
+}
+
+/* 表单 */
+.baby-profile-card .ant-form-item-label > label {
+  font-weight: 500;
+  color: var(--color-text-primary);
+  font-size: 13px;
+  height: 24px;
+}
+
+.baby-profile-card .ant-input-affix-wrapper,
+.baby-profile-card .ant-input,
+.baby-profile-card .ant-picker {
+  height: 44px !important;
+  border-radius: var(--radius-md) !important;
+  background: rgba(255, 255, 255, 0.7) !important;
+  border-color: var(--color-bg-tertiary) !important;
+}
+
+/* 内层 input 高度自适应外层容器，避免固定 44px 撑破半透明背景 */
+.baby-profile-card .ant-input-affix-wrapper > .ant-input,
+.baby-profile-card .ant-picker input {
+  height: auto !important;
+}
+
+.baby-profile-card .ant-btn-primary {
+  height: 44px !important;
+  border-radius: var(--radius-md) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+
+/* 提示框 */
 .profile-tips {
-  margin-top: 24px;
-  padding: 16px;
-  background: #f0f5ff;
-  border-radius: 8px;
-  border-left: 4px solid #667eea;
+  margin-top: var(--space-lg);
+  padding: var(--space-md);
+  background: var(--color-accent-bg);
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--color-accent);
 }
 
 .profile-tips h4 {
   font-size: 14px;
   font-weight: 600;
-  color: #667eea;
+  color: var(--color-accent);
   margin: 0 0 8px 0;
 }
 
@@ -56,16 +167,32 @@
 
 .profile-tips li {
   font-size: 13px;
-  color: #666;
+  color: var(--color-text-secondary);
   margin-bottom: 4px;
+  line-height: 1.5;
 }
 
 .profile-tips li:last-child {
   margin-bottom: 0;
 }
 
+@keyframes blob-float {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(40px, -30px) scale(1.05); }
+  66% { transform: translate(-30px, 20px) scale(0.95); }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
 @media (max-width: 480px) {
   .baby-profile-card {
-    padding: 32px 24px;
+    padding: var(--space-xl) var(--space-lg);
+  }
+
+  .profile-header h1 {
+    font-size: 22px;
   }
 }

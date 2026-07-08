@@ -1,20 +1,37 @@
 .family-management-panel {
-  margin-bottom: 16px;
+  margin-bottom: 0;
 }
 
 .family-management-panel .ant-card-body {
-  padding: 16px;
+  padding: var(--space-md);
 }
 
 .family-management-panel .ant-tabs-nav {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-md);
+}
+
+.family-management-panel .ant-tabs-tab {
+  font-weight: 500 !important;
+  padding: 8px 12px !important;
+}
+
+.family-management-panel .ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--color-accent) !important;
+  font-weight: 600 !important;
+}
+
+.family-management-panel .ant-tabs-ink-bar {
+  background: var(--color-accent) !important;
+}
+
+.family-management-panel .ant-tabs-top > .ant-tabs-nav::before {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06) !important;
 }
 
 .family-management-panel .ant-tabs-content-holder {
   padding: 0;
 }
 
-/* 徽章样式覆盖 */
 .family-management-panel .ant-badge-count {
-  background-color: #52c41a;
+  background-color: var(--color-success) !important;
 }

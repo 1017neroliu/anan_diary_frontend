@@ -3,7 +3,6 @@ import { Form, Input, Button, message } from 'antd';
 import { UserOutlined, LockOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { getApiBaseUrl } from '../utils/config';
 import './LoginForm.css';
 
 interface LoginFormProps {
@@ -18,29 +17,13 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
   const onFinish = async (values: any) => {
     setLoading(true);
     try {
-      const response = await fetch(`${getApiBaseUrl()}/api/auth/login`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: values.email,
-          password: values.password,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (data.code === 200) {
-        await login(values.email, values.password);
-        message.success('登录成功');
-        if (onSuccess) {
-          onSuccess();
-        } else {
-          navigate('/timeline');
-        }
+      // AuthContext.login 内部调用 authAPI.login 并保存凭据
+      await login(values.email, values.password);
+      message.success('登录成功');
+      if (onSuccess) {
+        onSuccess();
       } else {
-        message.error(data.message);
+        navigate('/timeline');
       }
     } catch (error: any) {
       message.error(error.message || '登录失败，请检查网络连接');
@@ -50,9 +33,10 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
   };
 
   return (
-    <div className="login-container">
-      <div className="login-card">
-        <div className="login-header">
+    <div className="auth-page">
+      <div className="auth-card">
+        <div className="auth-header">
+          <div className="auth-logo">👶</div>
           <h1>宝宝时光轴</h1>
           <p>记录宝宝的每一个珍贵瞬间</p>
         </div>
@@ -63,6 +47,7 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
           autoComplete="off"
           size="large"
           layout="vertical"
+          className="auth-form"
         >
           <Form.Item
             name="email"
@@ -72,7 +57,7 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
             ]}
           >
             <Input
-              prefix={<UserOutlined />}
+              prefix={<UserOutlined style={{ color: 'var(--color-text-tertiary)' }} />}
               placeholder="邮箱"
             />
           </Form.Item>
@@ -85,7 +70,7 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
             ]}
           >
             <Input.Password
-              prefix={<LockOutlined />}
+              prefix={<LockOutlined style={{ color: 'var(--color-text-tertiary)' }} />}
               placeholder="密码"
             />
           </Form.Item>
@@ -97,14 +82,15 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
               loading={loading}
               block
               size="large"
+              className="auth-submit"
             >
               登录
             </Button>
           </Form.Item>
 
-          <div className="login-footer">
+          <div className="auth-footer">
             <span>还没有账号？</span>
-            <a href="/register" className="login-link">
+            <a href="/register" className="auth-link">
               去注册
             </a>
           </div>

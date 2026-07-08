@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { Form, Input, Button, message, Radio } from 'antd';
 import { LockOutlined, MailOutlined, UserOutlined, GiftOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
-import { getApiBaseUrl } from '../utils/config';
+import { authAPI } from '../services/auth.api';
 import { ROLE_OPTIONS } from '../types';
-import { storage } from '../utils/storage';
+import { setBabyId } from '../services/baby-storage';
+import { setToken, setUserId, setEmail } from '../services/token';
+import '../components/LoginForm.css';
 import './RegisterPage.css';
 
 const RegisterPage: React.FC = () => {
@@ -14,27 +16,26 @@ const RegisterPage: React.FC = () => {
   const onFinish = async (values: any) => {
     setLoading(true);
     try {
-      const response = await fetch(`${getApiBaseUrl()}/api/auth/register`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: values.email,
-          password: values.password,
-          role: values.role,
-          name: values.name,
-          baby_id: values.baby_id,
-        }),
+      const res = await authAPI.register({
+        email: values.email,
+        password: values.password,
+        role: values.role,
+        name: values.name,
+        baby_id: values.baby_id,
       });
 
-      const data = await response.json();
+      const data = res.data;
 
       if (data.code === 200) {
         message.success(data.message || '注册成功！');
-        // 保存 baby_id 到 localStorage
-        if (data.data.baby_id) {
-          storage.setBabyId(data.data.baby_id);
+        // 保存认证凭据与 baby_id，注册后无需再次登录即可进入应用
+        if (data.data?.token) {
+          setToken(data.data.token);
+          setUserId(data.data.user_id);
+          setEmail(data.data.email);
+        }
+        if (data.data?.baby_id) {
+          setBabyId(data.data.baby_id);
         }
         navigate('/timeline', { state: { fromRegister: true } });
       } else {
@@ -51,6 +52,7 @@ const RegisterPage: React.FC = () => {
     <div className="register-page">
       <div className="register-container">
         <div className="register-header">
+          <div className="auth-logo">👶</div>
           <h1>创建账号</h1>
           <p>加入宝宝时光轴，记录宝宝的成长</p>
         </div>
@@ -147,7 +149,7 @@ const RegisterPage: React.FC = () => {
             name="role"
             rules={[{ required: true, message: '请选择您的角色' }]}
           >
-            <Radio.Group>
+            <Radio.Group className="auth-role-group">
               {ROLE_OPTIONS.map((option) => (
                 <Radio.Button key={option.value} value={option.value}>
                   <span style={{ marginRight: '4px' }}>{option.icon}</span>

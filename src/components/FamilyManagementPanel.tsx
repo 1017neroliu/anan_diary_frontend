@@ -6,7 +6,8 @@ import {
   TeamOutlined,
 } from '@ant-design/icons';
 import { useAuth } from '../context/AuthContext';
-import { getApiBaseUrl } from '../utils/config';
+import { babyAPI } from '../services/baby.api';
+import { getUserId } from '../services/token';
 import InviteCodePanel from './InviteCodePanel';
 import ApprovalPanel from './ApprovalPanel';
 import './FamilyManagementPanel.css';
@@ -23,19 +24,13 @@ const FamilyManagementPanel: React.FC<FamilyManagementPanelProps> = ({ babyId })
   // 检查是否是管理员（创建者）
   useEffect(() => {
     const checkAdmin = async () => {
+      if (!babyId) return;
       try {
-        const token = localStorage.getItem('token');
-        const userId = localStorage.getItem('userId');
-        if (!token || !babyId) return;
-
-        const response = await fetch(`${getApiBaseUrl()}/api/baby/${babyId}`, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
-        });
-        const data = await response.json();
+        const userId = getUserId();
+        const res = await babyAPI.getById(babyId);
+        const data = res.data;
         if (data.code === 200 && data.data) {
-          const isCreator = data.data.user_id === parseInt(userId || '0');
+          const isCreator = data.data.user_id === (userId || 0);
           setIsAdmin(isCreator);
         }
       } catch (error) {

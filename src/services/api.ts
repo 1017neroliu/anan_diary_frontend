@@ -1,159 +1,72 @@
+/**
+ * api.ts — 统一 axios 实例
+ *
+ * 职责：
+ * - 根据 VITE_API_BASE_URL 或 window.location.hostname 推断 baseURL
+ * - 请求拦截器自动注入 Authorization header
+ * - 响应拦截器统一处理 401 跳转与业务错误
+ *
+ * 领域 API 封装在各自 *.api.ts 文件中（auth.api.ts、baby.api.ts 等）。
+ * 不要在此文件添加业务 API 方法。
+ */
 import axios, { AxiosInstance, AxiosError } from 'axios';
-import type {
-  APIResponse, LoginResponse, RegisterRequest, LoginRequest,
-  CreateBabyRequest, CreateRecordRequest, GrowthRecord, Baby, User,
-  Invitation, JoinFamilyRequest, MembershipApproval
-} from '../types';
+import type { APIResponse } from '../types';
+import { getToken, clearAuth } from './token';
 
-// API 基础 URL
-const BASE_URL = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:8080/api';
+/** 计算 API baseURL */
+function getBaseURL(): string {
+  const envUrl = (import.meta as any).env?.VITE_API_BASE_URL;
+  if (envUrl) return envUrl;
 
-// 创建 axios 实例
+  const hostname = window.location.hostname;
+  if (hostname === 'localhost' || hostname === '127.0.0.1') {
+    return 'http://localhost:8080/api';
+  }
+  // 局域网 IP 或生产环境 — 同 IP 不同端口
+  return `http://${hostname}:8080/api`;
+}
+
+export const baseURL = getBaseURL();
+
 const apiClient: AxiosInstance = axios.create({
-  baseURL: BASE_URL,
-  timeout: 10000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  baseURL,
+  timeout: 15000,
+  headers: { 'Content-Type': 'application/json' },
 });
 
-// 请求拦截器 - 添加 token
+// ----- 请求拦截 — 自动注入 token -----
 apiClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    const token = getToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error),
 );
 
-// 响应拦截器 - 处理错误
+// ----- 响应拦截 — 统一 401 / 业务错误 -----
 apiClient.interceptors.response.use(
-  (response) => {
-    return response;
-  },
+  (response) => response,
   (error: AxiosError<APIResponse>) => {
-    if (error.response) {
-      const { status, data } = error.response;
-      const message = data?.message || `请求失败：${status}`;
+    if (!error.response) {
+      return Promise.reject(new Error('网络错误，请检查连接'));
+    }
 
-      if (status === 401) {
-        localStorage.removeItem('token');
-        localStorage.removeItem('userId');
-        localStorage.removeItem('email');
+    const { status, data } = error.response;
+    const message = data?.message || `请求失败（${status}）`;
+
+    if (status === 401) {
+      clearAuth();
+      // 防止多次跳转
+      if (window.location.pathname !== '/login') {
         window.location.href = '/login';
       }
-
-      return Promise.reject(new Error(message));
-    } else if (error.request) {
-      return Promise.reject(new Error('网络错误，请检查连接'));
-    } else {
-      return Promise.reject(new Error('请求失败'));
     }
-  }
+
+    return Promise.reject(new Error(message));
+  },
 );
-
-// 认证 API
-export const authAPI = {
-  // 注册
-  register: (data: RegisterRequest) =>
-    apiClient.post<APIResponse<User>>('/auth/register', data),
-
-  // 登录
-  login: (data: LoginRequest) =>
-    apiClient.post<APIResponse<LoginResponse>>('/auth/login', data),
-};
-
-// 宝宝 API
-export const babyAPI = {
-  // 获取当前宝宝
-  getCurrent: () =>
-    apiClient.get<APIResponse<Baby>>('/baby/current'),
-
-  // 获取宝宝列表
-  getList: () =>
-    apiClient.get<APIResponse<Baby[]>>('/baby'),
-
-  // 创建宝宝
-  create: (data: CreateBabyRequest) =>
-    apiClient.post<APIResponse<Baby>>('/baby', data),
-
-  // 获取宝宝详情
-  getById: (id: number) =>
-    apiClient.get<APIResponse<Baby>>(`/baby/${id}`),
-
-  // 删除宝宝
-  delete: (id: number) =>
-    apiClient.delete<APIResponse>(`/baby/${id}`),
-};
-
-// 成长记录 API
-export const recordAPI = {
-  // 获取时光轴
-  getTimeline: (babyId: number) =>
-    apiClient.get<APIResponse<GrowthRecord[]>>(`/growth-record/timeline?baby_id=${babyId}`),
-
-  // 创建记录
-  create: (data: CreateRecordRequest) =>
-    apiClient.post<APIResponse<any>>('/growth-record', data),
-
-  // 删除记录
-  delete: (id: number) =>
-    apiClient.delete<APIResponse>(`/growth-record/${id}`),
-};
-
-// 邀请码 API
-export const invitationAPI = {
-  // 生成邀请码
-  generate: (babyId: number) =>
-    apiClient.post<APIResponse<{ code: string; baby_id: number; message: string }>>('/invitation/generate', { baby_id: babyId }),
-
-  // 获取宝宝的活跃邀请码
-  getActive: (babyId: number) =>
-    apiClient.get<APIResponse<Invitation>>(`/invitation/${babyId}/code`),
-
-  // 获取宝宝的所有邀请码列表
-  getList: (babyId: number) =>
-    apiClient.get<APIResponse<Invitation[]>>(`/invitation/${babyId}/codes`),
-
-  // 撤销邀请码
-  revoke: (babyId: number) =>
-    apiClient.post<APIResponse<{ message: string }>>(`/invitation/revoke/${babyId}`),
-
-  // 使用邀请码加入家庭
-  join: (data: JoinFamilyRequest) =>
-    apiClient.post<APIResponse<{ approval_id: number; message: string }>>('/invitation/join', data),
-};
-
-// 审批 API
-export const approvalAPI = {
-  // 获取宝宝的待审批列表
-  getPending: (babyId: number) =>
-    apiClient.get<APIResponse<MembershipApproval[]>>(`/approval/${babyId}`),
-
-  // 获取审批详情
-  getDetail: (id: number) =>
-    apiClient.get<APIResponse<MembershipApproval>>(`/approval/detail/${id}`),
-
-  // 批准申请
-  approve: (id: number, notes?: string) =>
-    apiClient.post<APIResponse<{ message: string }>>(`/approval/detail/${id}/approve`, { notes }),
-
-  // 拒绝申请
-  reject: (id: number, notes?: string) =>
-    apiClient.post<APIResponse<{ message: string }>>(`/approval/detail/${id}/reject`, { notes }),
-
-  // 取消我的申请
-  cancel: (id: number) =>
-    apiClient.post<APIResponse<{ message: string }>>(`/approval/detail/${id}/cancel`),
-
-  // 获取我的申请列表
-  getMyApprovals: () =>
-    apiClient.get<APIResponse<MembershipApproval[]>>('/approval/my'),
-};
 
 export default apiClient;

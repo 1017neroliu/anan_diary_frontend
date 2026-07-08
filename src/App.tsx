@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { Layout, Menu, Dropdown, Space, Tag, Spin } from 'antd';
+import { Menu, Dropdown, Spin } from 'antd';
 import {
   HomeOutlined,
-  UserOutlined,
   LogoutOutlined,
+  DownOutlined,
 } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
 import { AuthProvider, useAuth, useAuthNavigate } from './context/AuthContext';
@@ -14,28 +14,20 @@ import BabyProfilePage from './pages/BabyProfilePage';
 import TimelinePage from './pages/TimelinePage';
 import './App.css';
 
-const { Header, Content } = Layout;
-
 // 路由守卫：保护需要登录的路由
 const PrivateRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
   const { user, loading } = useAuth();
   const location = useLocation();
 
-  // 加载中显示加载动画
   if (loading) {
     return (
-      <div style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh',
-      }}>
+      <div className="full-loading">
         <Spin size="large" />
+        <span className="full-loading-text">正在加载…</span>
       </div>
     );
   }
 
-  // 未登录则重定向到登录页
   if (!user) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
@@ -59,13 +51,9 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
   if (loading) {
     return (
-      <div style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh',
-      }}>
+      <div className="full-loading">
         <Spin size="large" />
+        <span className="full-loading-text">正在加载…</span>
       </div>
     );
   }
@@ -83,19 +71,13 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     {
       key: 'user-info',
       label: (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <div>
-            <div style={{ fontWeight: 500 }}>{user?.name || user?.email || '用户'}</div>
-            <Tag color="blue">
-              {user?.role || '爸爸'}
-            </Tag>
-          </div>
+        <div className="user-info-card">
+          <div className="user-info-name">{user?.name || user?.email || '用户'}</div>
+          <span className="user-info-role">{user?.role || '爸爸'}</span>
         </div>
       ),
     },
-    {
-      type: 'divider',
-    },
+    { type: 'divider' },
     {
       key: 'logout',
       icon: <LogoutOutlined />,
@@ -106,36 +88,39 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     },
   ];
 
+  // 取用户名首字作为头像
+  const avatarLetter = (user?.name || user?.email || '用').charAt(0).toUpperCase();
+
   return (
-    <Layout style={{ minHeight: '100vh' }}>
-      <Header style={{ background: 'white', padding: '0 24px', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: '64px' }}>
+    <div>
+      <header className="app-header">
+        <div className="app-header-inner">
           <div className="logo">
             <span className="logo-icon">👶</span>
             <span className="logo-text">宝宝时光轴</span>
           </div>
 
-          <Menu
-            theme="light"
-            mode="horizontal"
-            selectedKeys={[selectedKey]}
-            items={menuItems}
-            style={{ border: 'none', minWidth: '200px' }}
-          />
+          <nav className="app-nav">
+            <Menu
+              theme="light"
+              mode="horizontal"
+              selectedKeys={[selectedKey]}
+              items={menuItems}
+            />
+          </nav>
 
-          <Dropdown menu={{ items: userMenuItems }} placement="bottomRight">
-            <Space style={{ cursor: 'pointer', alignItems: 'center', gap: '8px' }}>
-              <UserOutlined style={{ color: '#667eea', fontSize: '18px' }} />
-              <span style={{ color: '#666', fontWeight: '500' }}>{user?.email || '用户'}</span>
-            </Space>
+          <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
+            <div className="user-trigger">
+              <span className="user-avatar">{avatarLetter}</span>
+              <span className="user-name">{user?.name || user?.email || '用户'}</span>
+              <DownOutlined style={{ fontSize: 10, color: 'var(--color-text-tertiary)' }} />
+            </div>
           </Dropdown>
         </div>
-      </Header>
+      </header>
 
-      <Content style={{ padding: '24px', background: '#f5f5f5' }}>
-        {children}
-      </Content>
-    </Layout>
+      <main className="app-content">{children}</main>
+    </div>
   );
 };
 
