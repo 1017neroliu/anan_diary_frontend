@@ -31,7 +31,9 @@ export const baseURL = getBaseURL();
 const apiClient: AxiosInstance = axios.create({
   baseURL,
   timeout: 15000,
-  headers: { 'Content-Type': 'application/json' },
+  // 不设默认 Content-Type：axios 会对普通对象自动用 application/json，
+  // 对 FormData 自动用 multipart/form-data（带 boundary）。
+  // 若在此设 application/json，会污染 FormData 上传导致后端解析失败。
 });
 
 // ----- 请求拦截 — 自动注入 token -----
