@@ -6,7 +6,6 @@ import type { MediaItem, Baby } from '../types';
 import { babyAPI } from '../services/baby.api';
 import { recordAPI } from '../services/record.api';
 import { milestoneAPI, type Milestone } from '../services/milestone.api';
-import { baseURL } from '../services/api';
 import './RecordForm.css';
 
 interface RecordFormProps {
@@ -349,17 +348,17 @@ const RecordForm: React.FC<RecordFormProps> = ({
                   <div key={index} className="media-preview-item">
                     {item.type === 'image' ? (
                       <Image
-                        src={`${baseURL}${item.url}`}
+                        src={`${item.url}`}
                         alt={`上传的图片 ${index + 1}`}
                         style={{ width: 100, height: 100, objectFit: 'cover', borderRadius: 8 }}
                         preview={{
-                          src: `${baseURL}${item.url}`,
+                          src: `${item.url}`,
                         }}
                       />
                     ) : (
                       <div style={{ position: 'relative', width: 100, height: 100 }}>
                         <video
-                          src={`${baseURL}${item.url}`}
+                          src={`${item.url}`}
                           style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8 }}
                           controls
                         />

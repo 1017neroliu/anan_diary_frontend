@@ -11,7 +11,6 @@ import { useBaby } from '../context/BabyContext';
 import { babyAPI } from '../services/baby.api';
 import { recordAPI } from '../services/record.api';
 import { statsAPI } from '../services/stats.api';
-import { baseURL } from '../services/api';
 import { getTagColor } from '../utils/tags';
 import RecordForm from '../components/RecordForm';
 import BabyProfilePage from './BabyProfilePage';
@@ -339,14 +338,14 @@ const TimelinePage: React.FC = () => {
                                             <div key={idx} className="media-item">
                                               {media.type === 'image' ? (
                                                 <Image
-                                                  src={`${baseURL}${media.url}`}
+                                                  src={`${media.url}`}
                                                   alt={`记录图片 ${idx + 1}`}
                                                   style={{ width: 120, height: 120, objectFit: 'cover', borderRadius: 8 }}
-                                                  preview={{ src: `${baseURL}${media.url}` }}
+                                                  preview={{ src: `${media.url}` }}
                                                 />
                                               ) : (
                                                 <video
-                                                  src={`${baseURL}${media.url}`}
+                                                  src={`${media.url}`}
                                                   style={{ width: 120, height: 120, objectFit: 'cover', borderRadius: 8 }}
                                                   controls
                                                 />

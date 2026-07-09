@@ -8,6 +8,7 @@ import {
 } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
 import { AuthProvider, useAuth, useAuthNavigate } from './context/AuthContext';
+import { BabyProvider } from './context/BabyContext';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import BabyProfilePage from './pages/BabyProfilePage';
@@ -129,14 +130,16 @@ const App: React.FC = () => {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          {/* 需要登录的路由 */}
-          <Route path="/baby-profile" element={<PrivateRoute><BabyProfilePage /></PrivateRoute>} />
-          <Route path="/timeline" element={<PrivateRoute><AppLayout><TimelinePage /></AppLayout></PrivateRoute>} />
-          <Route path="/" element={<Navigate to="/timeline" replace />} />
-        </Routes>
+        <BabyProvider>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            {/* 需要登录的路由 */}
+            <Route path="/baby-profile" element={<PrivateRoute><BabyProfilePage /></PrivateRoute>} />
+            <Route path="/timeline" element={<PrivateRoute><AppLayout><TimelinePage /></AppLayout></PrivateRoute>} />
+            <Route path="/" element={<Navigate to="/timeline" replace />} />
+          </Routes>
+        </BabyProvider>
       </AuthProvider>
     </BrowserRouter>
   );

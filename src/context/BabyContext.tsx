@@ -85,13 +85,8 @@ export const BabyProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const storedBabyId = getBabyId();
     if (storedBabyId) {
       try {
-        // 先在列表中查找
-        const found = babies.find((b) => b.id === storedBabyId);
-        if (found) {
-          setCurrentBaby(found);
-          return;
-        }
-        // 找不到则拉取详情
+        // 直接按 ID 拉取详情（不走本地 babies 列表查找，
+        // 避免 useCallback 依赖 babies 导致无限循环）
         const res = await babyAPI.getById(storedBabyId);
         if (res.data.code === 200 && res.data.data) {
           setCurrentBaby(res.data.data);
@@ -116,7 +111,7 @@ export const BabyProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
 
     setHasNoBaby(true);
-  }, [babies]);
+  }, []); // 空依赖：此函数只在初始化时调用一次，不依赖 babies 避免循环
 
   /** 初始化 */
   useEffect(() => {
@@ -132,7 +127,11 @@ export const BabyProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setLoading(false);
     };
     init();
-  }, [user, authLoading, refreshBabies, refreshCurrentBaby]);
+    // 只依赖 user?.id 而非整个 user 对象（防止 refreshUser 更新角色名
+    // 等无关字段时触发重复请求），同时依赖 refreshBabies/refreshCurrentBaby
+    // 的稳定引用（它们都用空依赖 useCallback）。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, authLoading]);
 
   return (
     <BabyContext.Provider

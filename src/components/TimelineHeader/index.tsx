@@ -8,7 +8,6 @@ import {
   SettingOutlined, CameraOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import { baseURL } from '../../services/api';
 import type { Baby } from '../../types';
 import { babyAgeInDays } from '../../utils/age';
 
@@ -54,7 +53,7 @@ const TimelineHeader: React.FC<TimelineHeaderProps> = ({
             <div className="baby-avatar">
               {babyInfo?.avatar_url ? (
                 <img
-                  src={`${baseURL}${babyInfo.avatar_url}`}
+                  src={`${babyInfo.avatar_url}`}
                   alt={babyInfo.name}
                   style={{
                     width: '100%',
