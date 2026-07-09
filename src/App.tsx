@@ -128,20 +128,28 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 // 主应用组件
 const App: React.FC = () => {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <BabyProvider>
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            {/* 需要登录的路由 */}
-            <Route path="/baby-profile" element={<PrivateRoute><BabyProfilePage /></PrivateRoute>} />
-            <Route path="/timeline" element={<PrivateRoute><AppLayout><TimelinePage /></AppLayout></PrivateRoute>} />
-            <Route path="/" element={<Navigate to="/timeline" replace />} />
-          </Routes>
-        </BabyProvider>
-      </AuthProvider>
-    </BrowserRouter>
+    <div className="has-playful-bg">
+      {/* 童趣装饰层：星星 & 泡泡（pointer-events:none，不干扰交互） */}
+      <div className="playful-stars" aria-hidden="true" />
+      <div className="playful-bubbles" aria-hidden="true">
+        <span /><span /><span /><span />
+        <span /><span /><span /><span />
+      </div>
+      <BrowserRouter>
+        <AuthProvider>
+          <BabyProvider>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              {/* 需要登录的路由 */}
+              <Route path="/baby-profile" element={<PrivateRoute><BabyProfilePage /></PrivateRoute>} />
+              <Route path="/timeline" element={<PrivateRoute><AppLayout><TimelinePage /></AppLayout></PrivateRoute>} />
+              <Route path="/" element={<Navigate to="/timeline" replace />} />
+            </Routes>
+          </BabyProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </div>
   );
 };
 

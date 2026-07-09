@@ -1,0 +1,223 @@
+/* ========================================
+   童趣装饰层 — 云朵 / 星星 / 泡泡
+   独立于 Apple 设计系统，通过 .has-playful-bg 开关启用。
+   所有元素 pointer-events:none，不干扰交互。
+   ======================================== */
+
+/* ---------- 全局童趣背景容器 ---------- */
+.has-playful-bg {
+  position: relative;
+  isolation: isolate;
+}
+
+/* 内容层在装饰之上 */
+.has-playful-bg > *:not(.playful-stars):not(.playful-bubbles) {
+  position: relative;
+  z-index: 1;
+}
+
+/* 浮动云朵：用 radial-gradient 叠出云形，缓慢横向漂移 */
+.has-playful-bg::before {
+  content: '';
+  position: fixed;
+  top: 8%;
+  left: -120px;
+  width: 220px;
+  height: 80px;
+  background:
+    radial-gradient(circle at 30% 70%, #ffffff 0 22px, transparent 23px),
+    radial-gradient(circle at 55% 50%, #ffffff 0 30px, transparent 31px),
+    radial-gradient(circle at 78% 70%, #ffffff 0 24px, transparent 25px);
+  filter: drop-shadow(0 6px 12px rgba(99, 102, 241, 0.06));
+  opacity: 0.85;
+  pointer-events: none;
+  z-index: 0;
+  animation: cloud-drift 38s linear infinite;
+}
+
+.has-playful-bg::after {
+  content: '';
+  position: fixed;
+  top: 22%;
+  right: -140px;
+  width: 180px;
+  height: 64px;
+  background:
+    radial-gradient(circle at 30% 70%, #ffffff 0 18px, transparent 19px),
+    radial-gradient(circle at 60% 50%, #ffffff 0 26px, transparent 27px),
+    radial-gradient(circle at 82% 70%, #ffffff 0 20px, transparent 21px);
+  filter: drop-shadow(0 6px 12px rgba(168, 85, 247, 0.06));
+  opacity: 0.7;
+  pointer-events: none;
+  z-index: 0;
+  animation: cloud-drift-reverse 50s linear infinite;
+}
+
+@keyframes cloud-drift {
+  from { transform: translateX(0); }
+  to   { transform: translateX(calc(100vw + 280px)); }
+}
+@keyframes cloud-drift-reverse {
+  from { transform: translateX(0); }
+  to   { transform: translateX(calc(-100vw - 280px)); }
+}
+
+/* ---------- 飘浮的星星 & 泡泡（用多个固定定位的小元素） ---------- */
+/* 通过 box-shadow 一次性生成多颗星，性能友好 */
+.playful-stars,
+.playful-bubbles {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+/* 星星：一个小点用 box-shadow 复制成满天，整体缓慢闪烁 */
+.playful-stars::before {
+  content: '';
+  position: absolute;
+  top: 12%;
+  left: 18%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--color-accent-light);
+  box-shadow:
+    60px 40px 0 0 var(--color-warning),
+    140px 20px 0 0 #fde68a,
+    220px 90px 0 0 var(--color-accent-light),
+    320px 50px 0 0 #fbcfe8,
+    400px 140px 0 0 var(--color-warning),
+    80px 180px 0 0 #a7f3d0,
+    260px 220px 0 0 var(--color-accent-light),
+    520px 80px 0 0 #fde68a,
+    600px 200px 0 0 #fbcfe8,
+    700px 60px 0 0 var(--color-warning),
+    460px 280px 0 0 #a7f3d0;
+  animation: twinkle 4s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50%      { opacity: 0.9;  transform: scale(1.15); }
+}
+
+/* 泡泡：彩色半透明圆从底部缓缓上升 */
+.playful-bubbles span {
+  position: absolute;
+  bottom: -40px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.6), rgba(99,102,241,0.18));
+  box-shadow: inset 0 0 6px rgba(255,255,255,0.4);
+  animation: bubble-rise linear infinite;
+  opacity: 0;
+}
+.playful-bubbles span:nth-child(1) { left: 8%;  width: 22px; height: 22px; animation-duration: 14s; animation-delay: 0s; }
+.playful-bubbles span:nth-child(2) { left: 22%; width: 14px; height: 14px; animation-duration: 11s; animation-delay: 3s; background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.6), rgba(236,72,153,0.18)); }
+.playful-bubbles span:nth-child(3) { left: 38%; width: 28px; height: 28px; animation-duration: 17s; animation-delay: 1.5s; background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.6), rgba(168,85,247,0.18)); }
+.playful-bubbles span:nth-child(4) { left: 55%; width: 16px; height: 16px; animation-duration: 12s; animation-delay: 5s; background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.6), rgba(52,199,89,0.18)); }
+.playful-bubbles span:nth-child(5) { left: 70%; width: 24px; height: 24px; animation-duration: 15s; animation-delay: 2s; }
+.playful-bubbles span:nth-child(6) { left: 84%; width: 18px; height: 18px; animation-duration: 13s; animation-delay: 6s; background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.6), rgba(236,72,153,0.18)); }
+.playful-bubbles span:nth-child(7) { left: 48%; width: 12px; height: 12px; animation-duration: 10s; animation-delay: 4s; }
+.playful-bubbles span:nth-child(8) { left: 92%; width: 26px; height: 26px; animation-duration: 16s; animation-delay: 7s; background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.6), rgba(168,85,247,0.18)); }
+
+@keyframes bubble-rise {
+  0%   { transform: translateY(0) scale(0.8); opacity: 0; }
+  10%  { opacity: 0.5; }
+  90%  { opacity: 0.4; }
+  100% { transform: translateY(-110vh) scale(1.1); opacity: 0; }
+}
+
+/* ---------- 俏皮微动效（适量） ---------- */
+
+/* 宝宝头像：轻轻摇摆（wiggle），hover 加重 */
+.baby-avatar {
+  animation: wiggle 6s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+.baby-avatar:hover {
+  animation: wiggle 1.2s ease-in-out infinite;
+}
+@keyframes wiggle {
+  0%, 100% { transform: rotate(-3deg); }
+  50%      { transform: rotate(3deg); }
+}
+
+/* 头像上的相机角标：弹性脉冲，提示可点击 */
+.baby-avatar + div,
+.timeline-page .baby-avatar ~ .anticon,
+.baby-avatar > div:last-child {
+  animation: bounce-soft 2.4s var(--ease-spring) infinite;
+}
+@keyframes bounce-soft {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.12); }
+}
+
+/* 记录卡片：入场弹跳 + hover 轻浮 */
+.record-card {
+  animation: pop-in var(--duration-normal) var(--ease-spring) both;
+}
+.record-card:hover {
+  transform: translateY(-4px) rotate(-0.4deg);
+}
+@keyframes pop-in {
+  0%   { opacity: 0; transform: translateY(12px) scale(0.96); }
+  60%  { opacity: 1; transform: translateY(-3px) scale(1.01); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 主操作按钮（添加记录等）：hover 弹性放大 */
+.timeline-page .ant-btn-primary:hover {
+  transform: translateY(-2px) scale(1.03);
+}
+
+/* 空状态图标：眨眼式缩放，吸引点击 */
+.timeline-empty .empty-icon {
+  animation: blink 3s ease-in-out infinite;
+  display: inline-block;
+}
+@keyframes blink {
+  0%, 90%, 100% { transform: scale(1); }
+  93%           { transform: scale(1.1, 0.85); }
+  96%           { transform: scale(1); }
+}
+
+/* 贡献榜奖牌：轻微浮动 */
+.timeline-stats .stat-item:first-child {
+  animation: float 4s ease-in-out infinite;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-4px); }
+}
+
+/* 音乐按钮播放时：旋转脉冲 */
+.music-btn.playing {
+  animation: spin-pulse 3s linear infinite;
+}
+@keyframes spin-pulse {
+  0%   { transform: scale(1) rotate(0deg); }
+  50%  { transform: scale(1.1) rotate(180deg); }
+  100% { transform: scale(1) rotate(360deg); }
+}
+
+/* 尊重 reduced-motion：关闭所有装饰动效 */
+@media (prefers-reduced-motion: reduce) {
+  .has-playful-bg::before,
+  .has-playful-bg::after,
+  .playful-stars::before,
+  .playful-bubbles span,
+  .baby-avatar,
+  .baby-avatar > div:last-child,
+  .record-card,
+  .timeline-empty .empty-icon,
+  .timeline-stats .stat-item:first-child,
+  .music-btn.playing {
+    animation: none !important;
+  }
+  .record-card:hover {
+    transform: none;
+  }
+}
