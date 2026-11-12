@@ -1,48 +1,49 @@
 /* ========================================
-   Apple Design System — 宝宝时光轴
-   极简 · 通透 · 大圆角 · 柔阴影
+   晨光育婴房设计系统 — 宝宝时光轴
+   暖奶油底色 · 马卡龙渐变氛围 · 磨砂卡片
    ======================================== */
 
 :root {
-  /* ---- 颜色 ---- */
-  --color-bg: #ffffff;
-  --color-bg-secondary: #f5f5f7;
-  --color-bg-tertiary: #e8e8ed;
+  /* ---- 颜色（暖调） ---- */
+  --color-bg: #fdf9f2;            /* 奶油白 */
+  --color-bg-secondary: #f9f1e8;  /* 奶咖白 */
+  --color-bg-tertiary: #f0e4d7;   /* 浅驼 */
   --color-bg-card: #ffffff;
 
-  --color-text-primary: #1d1d1f;
-  --color-text-secondary: #6e6e73;
-  --color-text-tertiary: #aeaeb2;
+  --color-text-primary: #3d2e26;   /* 暖深棕 */
+  --color-text-secondary: #8a7263; /* 暖灰棕 */
+  --color-text-tertiary: #bdaa9b;
 
-  --color-accent: #6366f1;
-  --color-accent-light: #818cf8;
-  --color-accent-dark: #4f46e5;
-  --color-accent-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
-  --color-accent-bg: rgba(99, 102, 241, 0.08);
+  /* 珊瑚蜜桃主题色：杏黄 → 珊瑚 → 莓粉 */
+  --color-accent: #ee6c4d;
+  --color-accent-light: #f4906f;
+  --color-accent-dark: #d05336;
+  --color-accent-gradient: linear-gradient(135deg, #ffb37e 0%, #f4796b 48%, #e873a3 100%);
+  --color-accent-bg: rgba(244, 121, 107, 0.1);
 
-  --color-success: #34c759;
-  --color-warning: #ff9500;
-  --color-error: #ff3b30;
-  --color-info: #007aff;
+  --color-success: #4caf7d;
+  --color-warning: #f5a623;
+  --color-error: #e5484d;
+  --color-info: #3e8fb0;
 
   /* ---- 圆角 ---- */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
   --radius-full: 9999px;
 
-  /* ---- 阴影 ---- */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.04);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.08);
-  --shadow-xl: 0 20px 60px rgba(0, 0, 0, 0.1);
-  --shadow-accent: 0 4px 20px rgba(99, 102, 241, 0.25);
+  /* ---- 阴影（暖色调） ---- */
+  --shadow-sm: 0 1px 3px rgba(96, 62, 40, 0.05);
+  --shadow-md: 0 4px 16px rgba(96, 62, 40, 0.07);
+  --shadow-lg: 0 10px 32px rgba(96, 62, 40, 0.1);
+  --shadow-xl: 0 24px 64px rgba(96, 62, 40, 0.14);
+  --shadow-accent: 0 6px 20px rgba(244, 121, 107, 0.32);
 
   /* ---- 字体 ---- */
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
-    'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
-    sans-serif;
+  --font-sans: 'Yuanti SC', -apple-system, BlinkMacSystemFont, 'SF Pro Display',
+    'SF Pro Text', 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
   --font-mono: 'SF Mono', 'SFMono-Regular', 'JetBrains Mono', 'Courier New', monospace;
 
   /* ---- 动画 ---- */
@@ -63,8 +64,9 @@
   --space-3xl: 64px;
 
   /* ---- 布局 ---- */
-  --max-width: 720px;
-  --header-height: 56px;
+  --max-width: 720px;          /* 单列阅读宽度（时间轴窄屏） */
+  --container-width: 1240px;   /* 宽屏页面容器 */
+  --header-height: 60px;
 }
 
 /* ---- 全局重置 ---- */
@@ -82,13 +84,48 @@ html {
   text-rendering: optimizeLegibility;
 }
 
+/* ---- 全局氛围背景：奶油底 + 流动的马卡龙渐变 + 噪点 ---- */
 body {
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.5;
   color: var(--color-text-primary);
-  background: var(--color-bg);
+  background-color: var(--color-bg);
   -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
+/* 渐变 mesh：四团马卡龙色光斑缓慢漂移（GPU transform，性能友好） */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -25%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 36% at 14% 10%, rgba(255, 190, 147, 0.38), transparent 72%),
+    radial-gradient(36% 32% at 88% 14%, rgba(248, 165, 189, 0.32), transparent 72%),
+    radial-gradient(44% 40% at 86% 88%, rgba(196, 178, 240, 0.26), transparent 72%),
+    radial-gradient(42% 38% at 10% 90%, rgba(255, 215, 165, 0.34), transparent 72%),
+    radial-gradient(30% 26% at 52% 52%, rgba(255, 238, 214, 0.45), transparent 75%);
+  animation: mesh-drift 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* 噪点质感：极淡的 SVG grain，消除大面积渐变的"塑料感" */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  opacity: 0.04;
+}
+
+@keyframes mesh-drift {
+  from { transform: translate(-1.5%, -1%) rotate(-0.6deg) scale(1.02); }
+  to   { transform: translate(1.5%, 1.5%) rotate(0.8deg) scale(1.07); }
 }
 
 #root {
@@ -117,8 +154,8 @@ img {
 
 /* ---- 滚动条 ---- */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -136,8 +173,8 @@ img {
 
 /* ---- 选择文本 ---- */
 ::selection {
-  background: var(--color-accent-bg);
-  color: var(--color-accent);
+  background: rgba(255, 179, 126, 0.4);
+  color: var(--color-accent-dark);
 }
 
 /* ---- 动画工具类 ---- */
@@ -253,11 +290,11 @@ img {
 .ant-btn-primary {
   background: var(--color-accent-gradient) !important;
   border: none !important;
-  box-shadow: none !important;
+  box-shadow: 0 3px 12px rgba(244, 121, 107, 0.28) !important;
 }
 
 .ant-btn-primary:hover {
-  opacity: 0.9;
+  opacity: 0.92;
   transform: translateY(-1px);
   box-shadow: var(--shadow-accent) !important;
 }
@@ -265,10 +302,11 @@ img {
 .ant-btn-default {
   border-color: var(--color-bg-tertiary) !important;
   color: var(--color-text-primary) !important;
+  background: rgba(255, 255, 255, 0.7) !important;
 }
 
 .ant-btn-default:hover {
-  border-color: var(--color-accent) !important;
+  border-color: var(--color-accent-light) !important;
   color: var(--color-accent) !important;
 }
 
@@ -332,7 +370,7 @@ img {
 
 .ant-card {
   border-radius: var(--radius-md) !important;
-  border: 1px solid rgba(0, 0, 0, 0.04) !important;
+  border: 1px solid rgba(96, 62, 40, 0.06) !important;
   box-shadow: var(--shadow-sm) !important;
   transition: all var(--duration-normal) var(--ease-out) !important;
 }
@@ -365,7 +403,7 @@ img {
 .ant-dropdown-menu {
   border-radius: var(--radius-md) !important;
   box-shadow: var(--shadow-lg) !important;
-  border: 1px solid rgba(0, 0, 0, 0.04) !important;
+  border: 1px solid rgba(96, 62, 40, 0.06) !important;
   padding: 4px !important;
 }
 
@@ -375,7 +413,7 @@ img {
 
 .ant-modal-mask {
   backdrop-filter: blur(4px);
-  background: rgba(0, 0, 0, 0.3) !important;
+  background: rgba(61, 46, 38, 0.3) !important;
 }
 
 /* Progress bar */

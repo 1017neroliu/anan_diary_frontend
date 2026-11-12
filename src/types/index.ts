@@ -75,6 +75,10 @@ export interface RegisterRequest {
   role: Role;
   name: string;
   baby_id: string;
+  /** 宝宝昵称（首次建档必填；凭出生证编号加入已有家庭时可留空） */
+  baby_name?: string;
+  /** 宝宝出生日期 YYYY-MM-DD（首次建档必填；加入已有家庭时可留空） */
+  birth_date?: string;
 }
 
 /** POST /auth/register 响应 data 字段 */
@@ -114,6 +118,19 @@ export interface CreateBabyRequest {
   user_email?: string;
   user_name?: string;
   user_role?: string;
+}
+
+/** PUT /baby/:id 请求（出生证编号是身份键，不允许修改） */
+export interface UpdateBabyRequest {
+  name: string;
+  birth_date: string;
+}
+
+/** PUT /growth-record/:id 请求（content/tags/media 可编辑，宝宝不可换） */
+export interface UpdateRecordRequest {
+  content: string;
+  tags?: string[];
+  media?: MediaItem[];
 }
 
 /** babies 表 */

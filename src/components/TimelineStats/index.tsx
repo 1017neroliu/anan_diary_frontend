@@ -67,8 +67,8 @@ const TimelineStats: React.FC<TimelineStatsProps> = ({ contributions }) => {
             <Progress
               percent={Number(item.percentage.toFixed(1))}
               strokeColor={{
-                '0%': '#6366f1',
-                '100%': '#a855f7',
+                '0%': '#ffb37e',
+                '100%': '#e873a3',
               }}
               showInfo={false}
               size="small"

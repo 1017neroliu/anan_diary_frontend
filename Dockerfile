@@ -30,6 +30,8 @@ RUN printf 'server {\n\
     location / { try_files $uri $uri/ /index.html; }\n\
     # 反向代理 API 到后端容器\n\
     location /api/ { proxy_pass http://backend:8080; proxy_set_header Host $host; proxy_set_header X-Real-IP $remote_addr; }\n\
+    # 反向代理上传文件（头像/记录媒体/BGM）到后端容器\n\
+    location /uploads/ { proxy_pass http://backend:8080; proxy_set_header Host $host; proxy_set_header X-Real-IP $remote_addr; }\n\
 }\n' > /etc/nginx/conf.d/default.conf
 
 COPY --from=builder /app/dist /usr/share/nginx/html

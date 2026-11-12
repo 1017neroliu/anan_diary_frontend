@@ -169,3 +169,23 @@
   margin-right: 4px;
   vertical-align: middle;
 }
+
+/* ====== 表情按钮与内容标签 ====== */
+
+.content-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.emoji-trigger {
+  color: var(--color-text-tertiary);
+  border-radius: var(--radius-md);
+  transition: color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.emoji-trigger:hover {
+  color: var(--color-accent) !important;
+  background: var(--color-accent-bg) !important;
+}

@@ -3,40 +3,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-bg-secondary);
   padding: var(--space-lg);
   position: relative;
-  overflow: hidden;
+  background: transparent;
 }
 
-.wizard-container::before,
-.wizard-container::after {
-  content: '';
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.5;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.wizard-container::before {
-  width: 500px;
-  height: 500px;
-  background: radial-gradient(circle, #a855f7, transparent 70%);
-  top: -150px;
-  left: -150px;
-  animation: wizard-blob 12s ease-in-out infinite;
-}
-
-.wizard-container::after {
-  width: 600px;
-  height: 600px;
-  background: radial-gradient(circle, #6366f1, transparent 70%);
-  bottom: -200px;
-  right: -200px;
-  animation: wizard-blob 15s ease-in-out infinite reverse;
-}
+/* 全局氛围层透出，本地不再叠加紫色 blob */
 
 .wizard-card {
   position: relative;

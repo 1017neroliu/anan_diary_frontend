@@ -3,7 +3,7 @@
  * 对应后端路由：/api/baby/*
  */
 import apiClient from './api';
-import type { APIResponse, Baby, CreateBabyRequest } from '../types';
+import type { APIResponse, Baby, CreateBabyRequest, UpdateBabyRequest } from '../types';
 
 export const babyAPI = {
   /** 获取当前宝宝 */
@@ -15,6 +15,10 @@ export const babyAPI = {
   /** 创建宝宝档案 */
   create: (data: CreateBabyRequest) =>
     apiClient.post<APIResponse<Baby>>('/baby', data),
+
+  /** 更新宝宝档案（昵称、出生日期） */
+  update: (id: number, data: UpdateBabyRequest) =>
+    apiClient.put<APIResponse<Baby>>(`/baby/${id}`, data),
 
   /** 获取宝宝详情（含家庭成员） */
   getById: (id: number) => apiClient.get<APIResponse<Baby>>(`/baby/${id}`),

@@ -8,6 +8,7 @@ import type {
   CreateRecordRequest,
   GrowthRecord,
   MediaItem,
+  UpdateRecordRequest,
 } from '../types';
 
 export const recordAPI = {
@@ -20,6 +21,10 @@ export const recordAPI = {
   /** 创建成长记录 */
   create: (data: CreateRecordRequest) =>
     apiClient.post<APIResponse<GrowthRecord>>('/growth-record', data),
+
+  /** 编辑成长记录（content/tags/media） */
+  update: (id: number, data: UpdateRecordRequest) =>
+    apiClient.put<APIResponse<GrowthRecord>>(`/growth-record/${id}`, data),
 
   /** 删除成长记录 */
   delete: (id: number) =>

@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Timeline, Tag, message, Modal, Card, Space, Button, Image, Spin } from 'antd';
 import {
-  CaretRightOutlined, DeleteOutlined, DownOutlined, GiftOutlined,
+  CaretRightOutlined, DeleteOutlined, DownOutlined, GiftOutlined, EditOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import type { GrowthRecord, MediaItem, FamilyMember } from '../types';
+import dayOfYear from 'dayjs/plugin/dayOfYear';
+
+dayjs.extend(dayOfYear);
+import type { GrowthRecord, MediaItem, FamilyMember, Baby } from '../types';
 import { ROLE_ICONS } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useBaby } from '../context/BabyContext';
@@ -13,6 +16,7 @@ import { recordAPI } from '../services/record.api';
 import { statsAPI } from '../services/stats.api';
 import { getTagColor } from '../utils/tags';
 import RecordForm from '../components/RecordForm';
+import EditBabyModal from '../components/EditBabyModal';
 import BabyProfilePage from './BabyProfilePage';
 import FamilyManagementPanel from '../components/FamilyManagementPanel';
 import TimelineHeader from '../components/TimelineHeader';
@@ -20,11 +24,25 @@ import TimelineStats from '../components/TimelineStats';
 import type { ContributionItem } from '../components/TimelineStats';
 import TimelineActions from '../components/TimelineActions';
 import AudioPlayer from '../components/AudioPlayer';
+import PhotoScatter from '../components/PhotoScatter';
+import PhotoManagerModal from '../components/PhotoManagerModal';
 import './TimelinePage.css';
+
+// 每日小贴士：按一年中的第几天轮换，纯前端静态文案
+const DAILY_TIPS = [
+  '多和宝宝说说话，哪怕他还不会回应——语言启蒙从倾听开始。',
+  '每天几分钟的抚触，是宝宝安全感最好的来源。',
+  '记录不必完美，真实的日常就是最珍贵的礼物。',
+  '睡眠是宝宝成长的加油站，规律作息比时长更重要。',
+  '爬行是宝宝探索世界的第一步，别急着让他站起来。',
+  '宝宝的大笑是全家人最好的解药，记得多用相机留住它。',
+  '辅食添加没有标准答案，耐心尝试，尊重宝宝自己的节奏。',
+  '陪伴的质量比时长更重要——放下手机，专注十分钟。',
+];
 
 const TimelinePage: React.FC = () => {
   const { user } = useAuth();
-  const { currentBaby: babyInfo, babies, refreshBabies, switchBaby } = useBaby();
+  const { currentBaby: babyInfo, babies, refreshBabies, switchBaby, setCurrentBaby } = useBaby();
   const currentUserId = user?.id || 0;
   const [messageApi, contextHolder] = message.useMessage();
 
@@ -35,12 +53,15 @@ const TimelinePage: React.FC = () => {
   const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([]);
   const [recordModalVisible, setRecordModalVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [editModalVisible, setEditModalVisible] = useState(false);
   const [recordToDelete, setRecordToDelete] = useState<number | null>(null);
+  const [editingRecord, setEditingRecord] = useState<GrowthRecord | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [contributions, setContributions] = useState<ContributionItem[]>([]);
   const [showBabyProfile, setShowBabyProfile] = useState(false);
   const [showManagement, setShowManagement] = useState(false);
   const [exportModalVisible, setExportModalVisible] = useState(false);
+  const [photoManagerVisible, setPhotoManagerVisible] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const isMounted = useRef(true);
 
@@ -54,6 +75,13 @@ const TimelinePage: React.FC = () => {
         setIsAdmin(data.data.user_id === currentUserId);
       }
     } catch { /* quiet */ }
+  };
+
+  // 编辑宝宝资料成功：refreshBabies 只刷新列表不更新 currentBaby，必须双调用
+  const handleEditBabySuccess = (updated: Baby) => {
+    setEditModalVisible(false);
+    setCurrentBaby(updated);
+    refreshBabies();
   };
 
   const fetchRecords = async (id: number) => {
@@ -238,6 +266,9 @@ const TimelinePage: React.FC = () => {
         />
       ) : (
         <>
+          {/* 记忆相角：散布在两侧空白区的拍立得照片墙 */}
+          <PhotoScatter />
+
           {/* 头部区域 */}
           <TimelineHeader
             babyInfo={babyInfo}
@@ -249,16 +280,18 @@ const TimelinePage: React.FC = () => {
             onExport={() => setExportModalVisible(true)}
             onAddBaby={() => setShowBabyProfile(true)}
             onManageFamily={() => setShowManagement(true)}
+            onOpenPhotos={() => setPhotoManagerVisible(true)}
+            onEditBaby={() => setEditModalVisible(true)}
             onBabyChange={handleBabyChange}
             onUploadAvatar={handleUploadAvatar}
           />
 
-          {/* 贡献榜 */}
-          <TimelineStats contributions={contributions} />
+          {/* 贡献榜 + 每日小贴士（宽屏在右侧 sticky 侧栏，窄屏在时间轴下方） */}
 
-          {/* 时光轴 */}
-          <div className="timeline-content">
-            <div className="timeline-container">
+          {/* 时光轴 + 侧栏 双栏布局 */}
+          <div className="timeline-layout">
+            <div className="timeline-main timeline-content">
+              <div className="timeline-container">
               {records.length === 0 ? (
                 <div className="timeline-empty">
                   <div className="empty-icon">📝</div>
@@ -356,16 +389,26 @@ const TimelinePage: React.FC = () => {
                                       </div>
                                     )}
                                     {record.user_id === currentUserId && (
-                                      <Button
-                                        type="text"
-                                        size="small"
-                                        danger
-                                        icon={<DeleteOutlined />}
-                                        onClick={() => handleDeleteRecord(record.id)}
-                                        className="delete-btn"
-                                      >
-                                        删除
-                                      </Button>
+                                      <Space size={4}>
+                                        <Button
+                                          type="text"
+                                          size="small"
+                                          icon={<EditOutlined />}
+                                          onClick={() => setEditingRecord(record)}
+                                        >
+                                          编辑
+                                        </Button>
+                                        <Button
+                                          type="text"
+                                          size="small"
+                                          danger
+                                          icon={<DeleteOutlined />}
+                                          onClick={() => handleDeleteRecord(record.id)}
+                                          className="delete-btn"
+                                        >
+                                          删除
+                                        </Button>
+                                      </Space>
                                     )}
                                   </Card>
                                 </Timeline.Item>
@@ -379,6 +422,15 @@ const TimelinePage: React.FC = () => {
                 </Timeline>
               )}
             </div>
+            </div>
+
+            <aside className="timeline-side">
+              <TimelineStats contributions={contributions} />
+              <div className="tip-card">
+                <div className="tip-card-label">今日小贴士</div>
+                <p className="tip-card-text">{DAILY_TIPS[dayjs().dayOfYear() % DAILY_TIPS.length]}</p>
+              </div>
+            </aside>
           </div>
 
           {/* 添加记录弹窗 */}
@@ -387,6 +439,15 @@ const TimelinePage: React.FC = () => {
             babyId={babyId || 0}
             onSuccess={handleRecordSuccess}
             onClose={() => setRecordModalVisible(false)}
+          />
+
+          {/* 编辑记录弹窗（独立实例，与新增弹窗状态隔离） */}
+          <RecordForm
+            visible={!!editingRecord}
+            babyId={babyId || 0}
+            record={editingRecord}
+            onSuccess={() => { if (babyId) fetchRecords(babyId); }}
+            onClose={() => setEditingRecord(null)}
           />
 
           {/* 删除确认弹窗 */}
@@ -404,6 +465,14 @@ const TimelinePage: React.FC = () => {
               确定要删除这条成长记录吗？删除后无法恢复。
             </p>
           </Modal>
+
+          {/* 编辑宝宝资料弹窗 */}
+          <EditBabyModal
+            open={editModalVisible}
+            baby={babyInfo}
+            onCancel={() => setEditModalVisible(false)}
+            onSuccess={handleEditBabySuccess}
+          />
 
           {/* 导出弹窗 */}
           <TimelineActions
@@ -425,6 +494,12 @@ const TimelinePage: React.FC = () => {
           >
             {babyId && <FamilyManagementPanel babyId={babyId} />}
           </Modal>
+
+          {/* 宝宝相册管理（上传/删除照片） */}
+          <PhotoManagerModal
+            open={photoManagerVisible}
+            onClose={() => setPhotoManagerVisible(false)}
+          />
         </>
       )}
     </div>

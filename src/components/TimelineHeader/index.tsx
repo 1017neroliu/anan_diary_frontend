@@ -5,7 +5,7 @@ import React from 'react';
 import { Button, Space, Select, Upload } from 'antd';
 import {
   PlusOutlined, GiftOutlined, FilePdfOutlined,
-  SettingOutlined, CameraOutlined,
+  SettingOutlined, CameraOutlined, EditOutlined, PictureOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { Baby } from '../../types';
@@ -21,6 +21,8 @@ interface TimelineHeaderProps {
   onExport: () => void;
   onAddBaby: () => void;
   onManageFamily: () => void;
+  onOpenPhotos: () => void;
+  onEditBaby: () => void;
   onBabyChange: (id: number) => void;
   onUploadAvatar: (file: File) => boolean | Promise<boolean>;
 }
@@ -35,6 +37,8 @@ const TimelineHeader: React.FC<TimelineHeaderProps> = ({
   onExport,
   onAddBaby,
   onManageFamily,
+  onOpenPhotos,
+  onEditBaby,
   onBabyChange,
   onUploadAvatar,
 }) => {
@@ -87,6 +91,14 @@ const TimelineHeader: React.FC<TimelineHeaderProps> = ({
           <div className="baby-details">
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
               <h1 className="baby-name" style={{ margin: 0 }}>{babyInfo?.name || '宝宝时光轴'}</h1>
+              <Button
+                type="text"
+                size="small"
+                icon={<EditOutlined />}
+                onClick={onEditBaby}
+                disabled={!babyId}
+                title="编辑宝宝资料"
+              />
               {babies.length > 1 && (
                 <Select
                   value={babyId || undefined}
@@ -134,6 +146,13 @@ const TimelineHeader: React.FC<TimelineHeaderProps> = ({
             onClick={onAddBaby}
           >
             添加
+          </Button>
+          <Button
+            icon={<PictureOutlined />}
+            onClick={onOpenPhotos}
+            disabled={!babyId}
+          >
+            相册
           </Button>
           {babyId && isAdmin && (
             <Button

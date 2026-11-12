@@ -1,16 +1,19 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Modal, Form, Input, Tag, Button, Space, message, Select, Upload, Image } from 'antd';
-import { PlusOutlined } from '@ant-design/icons';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Modal, Form, Input, Tag, Button, Space, message, Select, Upload, Image, Popover } from 'antd';
+import { PlusOutlined, SmileOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import type { MediaItem, Baby } from '../types';
+import type { MediaItem, Baby, GrowthRecord } from '../types';
 import { babyAPI } from '../services/baby.api';
 import { recordAPI } from '../services/record.api';
 import { milestoneAPI, type Milestone } from '../services/milestone.api';
+import EmojiPicker from './EmojiPicker';
 import './RecordForm.css';
 
 interface RecordFormProps {
   visible: boolean;
   babyId: number;
+  /** 传入则为编辑模式，预填该记录 */
+  record?: GrowthRecord | null;
   onSuccess?: () => void;
   onClose?: () => void;
 }
@@ -29,10 +32,14 @@ const calculateBabyAgeInDays = (birthDate: string | number | Date): number => {
 const RecordForm: React.FC<RecordFormProps> = ({
   visible,
   babyId,
+  record,
   onSuccess,
   onClose,
 }) => {
+  const isEdit = !!record;
   const [form] = Form.useForm();
+  // antd TextArea 的 ref 暴露的是 TextAreaRef，原生 textarea 在 resizableTextArea.textArea 上
+  const textAreaRef = useRef<any>(null);
   const [submitting, setSubmitting] = useState(false);
   const [babyInfo, setBabyInfo] = useState<Baby | null>(null);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
@@ -90,6 +97,15 @@ const RecordForm: React.FC<RecordFormProps> = ({
     fetchMilestones();
   }, [visible, babyId]);
 
+  // 编辑模式：预填记录内容/标签/媒体（Form 实例复用，每次打开必须重设）
+  useEffect(() => {
+    if (visible && record) {
+      form.setFieldsValue({ content: record.content });
+      setSelectedTags(record.tags || []);
+      setMediaList(record.media || []);
+    }
+  }, [visible, record, form]);
+
   // 处理宝宝选择变化
   const handleBabyChange = (id: number) => {
     setSelectedBabyId(id);
@@ -126,6 +142,16 @@ const RecordForm: React.FC<RecordFormProps> = ({
     return matchedMilestones.map((m) => m.name);
   }, [babyInfo?.birth_date, milestones]);
 
+  // 编辑预填时可能存在不在里程碑列表内的旧标签，单独渲染为可关闭标签，防止"隐形标签"
+  const extraTags = useMemo(
+    () => selectedTags.filter((t) => !milestones.some((m) => m.name === t)),
+    [selectedTags, milestones],
+  );
+
+  const removeTag = (tag: string) => {
+    setSelectedTags((prev) => prev.filter((t) => t !== tag));
+  };
+
   // 上传媒体文件
   const uploadMedia = async (file: File): Promise<MediaItem | null> => {
     try {
@@ -148,30 +174,59 @@ const RecordForm: React.FC<RecordFormProps> = ({
     }
   };
 
+  // 光标处插入 emoji（ref 缺失时退化为尾部追加）
+  const handleEmojiSelect = (emoji: string) => {
+    const current: string = form.getFieldValue('content') ?? '';
+    const el: HTMLTextAreaElement | null = textAreaRef.current?.resizableTextArea?.textArea ?? null;
+    const start = el?.selectionStart ?? current.length;
+    const end = el?.selectionEnd ?? start;
+    const next = current.slice(0, start) + emoji + current.slice(end);
+    // 按 rune 计数，与后端 validator 口径一致
+    if (Array.from(next).length > 1000) {
+      message.warning('最多 1000 字');
+      return;
+    }
+    form.setFieldsValue({ content: next });
+    const caret = start + emoji.length;
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(caret, caret);
+    });
+  };
+
   const onFinish = async (values: any) => {
-    if (!selectedBabyId) {
+    if (!isEdit && !selectedBabyId) {
       message.error('请选择宝宝');
       return;
     }
 
     setSubmitting(true);
     try {
-      const res = await recordAPI.create({
-        baby_id: selectedBabyId,
-        content: values.content,
-        tags: selectedTags,
-        media: mediaList,
-      });
+      const res = isEdit && record
+        ? await recordAPI.update(record.id, {
+            content: values.content,
+            tags: selectedTags,
+            media: mediaList,
+          })
+        : await recordAPI.create({
+            // 新增模式的非空已由上方 guard 保证
+            baby_id: selectedBabyId!,
+            content: values.content,
+            tags: selectedTags,
+            media: mediaList,
+          });
 
       const data = res.data;
 
       if (data.code === 200) {
-        message.success('记录提交成功！');
+        message.success(isEdit ? '修改已保存' : '记录提交成功！');
         form.resetFields();
         setMediaList([]);
         setSelectedTags([]);
-        // 触发自定义事件，通知 TimelinePage 刷新贡献榜
-        window.dispatchEvent(new CustomEvent('refresh-contributions'));
+        if (!isEdit) {
+          // 触发自定义事件，通知 TimelinePage 刷新贡献榜（编辑不改记录条数）
+          window.dispatchEvent(new CustomEvent('refresh-contributions'));
+        }
         if (onSuccess) {
           onSuccess();
         }
@@ -179,10 +234,10 @@ const RecordForm: React.FC<RecordFormProps> = ({
           onClose();
         }
       } else {
-        message.error(data.message || '提交失败，请重试');
+        message.error(data.message || (isEdit ? '保存失败，请重试' : '提交失败，请重试'));
       }
     } catch (error: any) {
-      message.error(error.message || '提交失败，请重试');
+      message.error(error.message || (isEdit ? '保存失败，请重试' : '提交失败，请重试'));
     } finally {
       setSubmitting(false);
     }
@@ -225,7 +280,7 @@ const RecordForm: React.FC<RecordFormProps> = ({
 
   return (
     <Modal
-      title="添加成长记录"
+      title={isEdit ? '编辑成长记录' : '添加成长记录'}
       open={visible}
       onCancel={handleCancel}
       width={600}
@@ -243,15 +298,15 @@ const RecordForm: React.FC<RecordFormProps> = ({
         onFinish={onFinish}
         autoComplete="off"
       >
-        {/* 当只有一个宝宝时，隐藏选择框并自动填充 */}
-        {babies.length === 1 ? (
+        {/* 编辑模式不换宝宝，隐藏宝宝信息 */}
+        {!isEdit && babies.length === 1 ? (
           <Form.Item label="宝宝昵称">
             <Input
               disabled
               value={babyInfo ? `${babyInfo.name}（${calculateBabyAgeInDays(babyInfo.birth_date)}天）` : ''}
             />
           </Form.Item>
-        ) : (
+        ) : !isEdit ? (
           <Form.Item
             label="宝宝昵称"
             name="baby_id"
@@ -273,18 +328,37 @@ const RecordForm: React.FC<RecordFormProps> = ({
               ))}
             </Select>
           </Form.Item>
+        ) : null}
+
+        {!isEdit && (
+          <Form.Item label="宝宝年龄">
+            <Input
+              disabled
+              value={babyInfo && babyInfo.birth_date ? `${calculateBabyAgeInDays(babyInfo.birth_date)}天` : ''}
+              placeholder="请先选择宝宝"
+            />
+          </Form.Item>
         )}
 
-        <Form.Item label="宝宝年龄">
-          <Input
-            disabled
-            value={babyInfo && babyInfo.birth_date ? `${calculateBabyAgeInDays(babyInfo.birth_date)}天` : ''}
-            placeholder="请先选择宝宝"
-          />
-        </Form.Item>
-
         <Form.Item
-          label="成长记录"
+          label={
+            <span className="content-label">
+              成长记录
+              <Popover
+                trigger="click"
+                placement="bottomLeft"
+                content={<EmojiPicker onSelect={handleEmojiSelect} />}
+              >
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<SmileOutlined />}
+                  className="emoji-trigger"
+                  title="插入表情"
+                />
+              </Popover>
+            </span>
+          }
           name="content"
           rules={[
             { required: true, message: '请输入成长记录内容' },
@@ -292,6 +366,7 @@ const RecordForm: React.FC<RecordFormProps> = ({
           ]}
         >
           <Input.TextArea
+            ref={textAreaRef}
             rows={6}
             placeholder="记录下今天的精彩瞬间..."
             showCount
@@ -302,6 +377,21 @@ const RecordForm: React.FC<RecordFormProps> = ({
         <Form.Item label="里程碑标签">
           <div className="milestone-tags">
             <Space wrap>
+              {extraTags.length > 0 && (
+                <>
+                  <span className="tag-label">已有标签：</span>
+                  {extraTags.map((tag) => (
+                    <Tag
+                      key={tag}
+                      closable
+                      onClose={() => removeTag(tag)}
+                      className="milestone-tag milestone-tag-selected"
+                    >
+                      {tag}
+                    </Tag>
+                  ))}
+                </>
+              )}
               <span className="tag-label">可选标签：</span>
               {milestones.length > 0 ? (
                 milestones.map((m) => {
@@ -400,13 +490,13 @@ const RecordForm: React.FC<RecordFormProps> = ({
             size="large"
             block
           >
-            提交记录
+            {isEdit ? '保存修改' : '提交记录'}
           </Button>
         </Form.Item>
 
         <div className="form-tip">
           <span>ℹ️</span>
-          <span>记录提交后不可修改，请确认内容无误</span>
+          <span>{isEdit ? '修改立即生效，原记录时间保持不变' : '提交后可随时编辑或删除'}</span>
         </div>
       </Form>
     </Modal>

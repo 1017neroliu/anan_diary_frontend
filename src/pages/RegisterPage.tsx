@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Form, Input, Button, message, Radio } from 'antd';
-import { LockOutlined, MailOutlined, UserOutlined, GiftOutlined } from '@ant-design/icons';
+import { Form, Input, Button, message, Radio, DatePicker } from 'antd';
+import { LockOutlined, MailOutlined, UserOutlined, GiftOutlined, SmileOutlined } from '@ant-design/icons';
+import dayjs from 'dayjs';
 import { useNavigate } from 'react-router-dom';
 import { authAPI } from '../services/auth.api';
 import { ROLE_OPTIONS } from '../types';
@@ -22,6 +23,9 @@ const RegisterPage: React.FC = () => {
         role: values.role,
         name: values.name,
         baby_id: values.baby_id,
+        baby_name: values.baby_name,
+        // DatePicker 值是 dayjs 对象，必须显式格式化后再提交
+        birth_date: values.birth_date ? values.birth_date.format('YYYY-MM-DD') : undefined,
       });
 
       const data = res.data;
@@ -141,6 +145,32 @@ const RegisterPage: React.FC = () => {
               prefix={<GiftOutlined />}
               placeholder="例如：E123456789"
               autoComplete="off"
+            />
+          </Form.Item>
+
+          <Form.Item
+            label="宝宝昵称"
+            name="baby_name"
+            extra="首次为宝宝建档必填；若家人已用此出生证编号注册，可留空"
+          >
+            <Input
+              prefix={<SmileOutlined />}
+              placeholder="宝宝的小名，例如：小土豆"
+            />
+          </Form.Item>
+
+          <Form.Item
+            label="宝宝出生日期"
+            name="birth_date"
+            extra="首次为宝宝建档必填；若家人已用此出生证编号注册，可留空"
+          >
+            <DatePicker
+              style={{ width: '100%' }}
+              placeholder="选择出生日期"
+              disabledDate={(current) => {
+                // 不能选择未来日期
+                return current && current.isAfter(dayjs());
+              }}
             />
           </Form.Item>
 

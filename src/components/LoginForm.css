@@ -10,37 +10,38 @@
   padding: var(--space-lg);
   position: relative;
   overflow: hidden;
-  background: var(--color-bg-secondary);
+  background: transparent;
 }
 
-/* 柔光背景：两团模糊渐变球 */
-.auth-page::before,
+/* 柔光背景：全局氛围层（body mesh）透出，这里只补一团暖色光斑 */
+.auth-page::before {
+  content: '';
+  position: absolute;
+  width: 560px;
+  height: 560px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 190, 147, 0.45), transparent 70%);
+  top: -180px;
+  right: -160px;
+  filter: blur(60px);
+  pointer-events: none;
+  z-index: 0;
+  animation: blob-float 14s ease-in-out infinite;
+}
+
 .auth-page::after {
   content: '';
   position: absolute;
+  width: 520px;
+  height: 520px;
   border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.5;
+  background: radial-gradient(circle, rgba(232, 115, 163, 0.3), transparent 70%);
+  bottom: -200px;
+  left: -180px;
+  filter: blur(60px);
   pointer-events: none;
   z-index: 0;
-}
-
-.auth-page::before {
-  width: 500px;
-  height: 500px;
-  background: radial-gradient(circle, #a855f7, transparent 70%);
-  top: -150px;
-  left: -150px;
-  animation: blob-float 12s ease-in-out infinite;
-}
-
-.auth-page::after {
-  width: 600px;
-  height: 600px;
-  background: radial-gradient(circle, #6366f1, transparent 70%);
-  bottom: -200px;
-  right: -200px;
-  animation: blob-float 15s ease-in-out infinite reverse;
+  animation: blob-float 17s ease-in-out infinite reverse;
 }
 
 @keyframes blob-float {
